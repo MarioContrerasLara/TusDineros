@@ -21,3 +21,4 @@ Each record explains one choice, the alternatives and the consequences. If a dec
 | 0015 | [Three levels of automated tests](0015-testing-levels.md) |
 | 0016 | [One Cloudflare account for all environments](0016-one-cloudflare-account.md) |
 | 0017 | [Infrastructure from reviewed code only, DNS and email later](0017-infrastructure-from-reviewed-code.md) |
+| 0018 | [OpenTofu state in Cloudflare R2](0018-state-in-r2.md) |

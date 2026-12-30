@@ -48,3 +48,20 @@ jobs:
         with:
           node-version-file: .nvmrc
       - run: npm audit --audit-level=high
+
+  infrastructure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: ../.github/scripts/install-tofu.sh
+      # No secrets here: pull requests only check format, validity and rules.
+      - run: tofu fmt -check -recursive
+      - run: tofu init -backend=false -lockfile=readonly
+      - run: tofu validate
+      - run: tofu test
