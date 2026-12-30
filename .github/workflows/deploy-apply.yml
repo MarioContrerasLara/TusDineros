@@ -1,0 +1,91 @@
+# Shared workflow: applies exactly the plan made by an earlier run of deploy-plan.
+# See docs/deploy.md.
+name: Apply infrastructure (shared)
+
+on:
+  workflow_call:
+    inputs:
+      plan_run:
+        description: Run ID of the Plan run to apply
+        type: string
+        required: true
+    secrets:
+      CLOUDFLARE_ACCOUNT_ID:
+        required: true
+      CLOUDFLARE_APPLY_TOKEN:
+        required: true
+      R2_ACCESS_KEY_ID:
+        required: true
+      R2_SECRET_ACCESS_KEY:
+        required: true
+      STATE_PASSPHRASE:
+        required: true
+
+permissions:
+  contents: read
+  actions: read # to fetch the plan from the earlier run
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: infrastructure
+      cancel-in-progress: false
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_APPLY_TOKEN }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      TF_VAR_account_id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      TF_VAR_state_passphrase: ${{ secrets.STATE_PASSPHRASE }}
+      TF_IN_AUTOMATION: 'true'
+      TF_INPUT: 'false'
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: plan
+          path: plan
+          run-id: ${{ inputs.plan_run }}
+          github-token: ${{ github.token }}
+      - name: Check the plan was made with this version
+        env:
+          CODE_VERSION: ${{ job.workflow_sha }}
+        run: |
+          if [[ $(cat plan/code-version) != "$CODE_VERSION" ]]; then
+            echo "The plan was made with another version of the code. Run Plan again." >&2
+            exit 1
+          fi
+      # The deployer's repository: the settings.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: deploy
+          persist-credentials: false
+      # This repository, at the exact version the deployer's workflow asked for.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: app
+          persist-credentials: false
+      - run: app/.github/scripts/install-tofu.sh
+      - name: Read the settings
+        env:
+          ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          app/scripts/read-config.sh deploy/config.json "$ACCOUNT_ID" >> "$GITHUB_ENV"
+          cp deploy/config.json app/infra/config.auto.tfvars.json
+      - name: Connect to the state
+        working-directory: app/infra
+        run: |
+          tofu init -lockfile=readonly \
+            -backend-config="bucket=$STATE_BUCKET" -backend-config="key=$STATE_KEY"
+      - name: Apply the plan
+        working-directory: app/infra
+        run: |
+          cp ../../plan/infra.tfplan .
+          tofu apply infra.tfplan
+      - name: Check that nothing is left to change
+        working-directory: app/infra
+        run: tofu plan -detailed-exitcode

@@ -1,24 +1,41 @@
 #!/usr/bin/env bash
-# One-time setup for feature 0.2. Run it yourself, in your own terminal.
+# One-time setup of a deployment. Run it yourself, in your own terminal:
+#
+#   ./scripts/bootstrap-cloudflare.sh PATH_TO_YOUR_PRIVATE_REPOSITORY
 #
 # It creates the state bucket, the Cloudflare tokens and the service tokens, and saves them as
-# GitHub secrets. No secret is printed. It needs a temporary "bootstrap" token (see spec 0.2),
-# which it offers to revoke at the end. Safe to run again: it only creates what is missing.
+# secrets of your private repository. No secret is printed. It needs a temporary "bootstrap"
+# token (see docs/deploy.md), which it offers to revoke at the end. Safe to run again: it only
+# creates what is missing.
 set -euo pipefail
 shopt -s inherit_errexit
 set +x
 umask 077
 
 API=${CF_API:-https://api.cloudflare.com/client/v4}
-BUCKET=tusdineros-state
-PRIVATE_FILE=${PRIVATE_FILE:-$HOME/.config/tusdineros/keep-in-password-manager.txt}
-ENVIRONMENTS=(infra-plan infra)
 
 stop() { echo "STOP: $*" >&2; exit 1; }
 
 for tool in curl jq gh openssl sha256sum; do
   command -v "$tool" >/dev/null || stop "$tool is not installed"
 done
+
+# ---------- the deployment ----------
+deploy_dir=${1:-}
+[[ -n $deploy_dir && -d $deploy_dir ]] || stop "give the folder of your private repository"
+settings=$("$(dirname "$0")/read-config.sh" "$deploy_dir/config.json")
+setting() { sed -n "s/^$1=//p" <<<"$settings"; }
+NAME=$(setting NAME)
+JURISDICTION=$(setting JURISDICTION)
+BUCKET=$(setting STATE_BUCKET)
+PRIVATE_FILE=${PRIVATE_FILE:-$HOME/.config/$NAME/keep-in-password-manager.txt}
+
+gh auth status >/dev/null 2>&1 || stop "run 'gh auth login' first"
+repo=$(cd "$deploy_dir" && gh repo view --json nameWithOwner,visibility \
+  --jq '.nameWithOwner + " " + .visibility') || stop "$deploy_dir is not a GitHub repository"
+read -r REPO visibility <<<"$repo"
+[[ $visibility == PRIVATE ]] || stop "$REPO is not private. Secrets and settings need a private one."
+echo "Setting up '$NAME' for $REPO"
 
 # ---------- what we need from you ----------
 if [[ -z ${BOOTSTRAP_TOKEN:-} ]]; then
@@ -34,7 +51,7 @@ ACCOUNT=$CLOUDFLARE_ACCOUNT_ID
 # The token is passed to curl through a pipe, so it never appears in the process list.
 cf() { # cf METHOD PATH [JSON] ; prints the "result" of the answer
   local method=$1 path=$2 body=${3:-} response
-  local args=(-sS -X "$method" -H "Content-Type: application/json" -H "cf-r2-jurisdiction: eu")
+  local args=(-sS -X "$method" -H "Content-Type: application/json" -H "cf-r2-jurisdiction: $JURISDICTION")
   [[ -n $body ]] && args+=(--data-binary @-)
   response=$(printf '%s' "$body" |
     curl "${args[@]}" -H @<(printf 'Authorization: Bearer %s\n' "$BOOTSTRAP_TOKEN") \
@@ -52,8 +69,6 @@ me=$(cf GET /tokens/verify) || stop "the bootstrap token is not valid for this a
 bootstrap_id=$(jq -r .id <<<"$me")
 cf GET /r2/buckets >/dev/null || stop "turn R2 on first: dashboard > Storage & databases > R2"
 groups=$(cf GET /tokens/permission_groups) || stop "the token lacks 'Account API Tokens Edit'"
-gh auth status >/dev/null 2>&1 || stop "run 'gh auth login' first"
-
 group_id() { # group_id NAME SCOPE
   local id
   id=$(jq -r --arg n "$1" --arg s "$2" \
@@ -76,19 +91,14 @@ plan_policy=$(account_policy "D1 Read" "Access: Apps and Policies Read" \
 apply_policy=$(account_policy "D1 Write" "Access: Apps and Policies Write" \
   "Access: Organizations, Identity Providers, and Groups Write" "Access: Service Tokens Read")
 bucket_group=$(group_id "Workers R2 Storage Bucket Item Write" com.cloudflare.edge.r2.bucket)
-state_policy=$(jq -nc --arg r "com.cloudflare.edge.r2.bucket.${ACCOUNT}_eu_$BUCKET" \
+state_policy=$(jq -nc --arg r "com.cloudflare.edge.r2.bucket.${ACCOUNT}_${JURISDICTION}_$BUCKET" \
   --arg g "$bucket_group" \
   '[{effect: "allow", resources: {($r): "*"}, permission_groups: [{id: $g}]}]')
 
-declare -A saved
-for environment in "${ENVIRONMENTS[@]}"; do
-  saved[$environment]=$(gh secret list --env "$environment" --json name --jq '.[].name') ||
-    stop "cannot read the GitHub environment '$environment'"
-done
-has() { grep -qxF "$2" <<<"${saved[$1]}"; }        # has ENVIRONMENT NAME
-everywhere() { has infra-plan "$1" && has infra "$1"; }
-save() { printf '%s' "$3" | gh secret set "$2" --env "$1" >/dev/null; echo "  saved $2 in $1"; }
-save_both() { for environment in "${ENVIRONMENTS[@]}"; do save "$environment" "$1" "$2"; done; }
+saved=$(gh secret list --repo "$REPO" --json name --jq '.[].name') ||
+  stop "cannot read the secrets of $REPO"
+has() { grep -qxF "$1" <<<"$saved"; }
+save() { printf '%s' "$2" | gh secret set "$1" --repo "$REPO" >/dev/null; echo "  saved $1"; }
 
 mkdir -p "$(dirname "$PRIVATE_FILE")"
 touch "$PRIVATE_FILE"
@@ -96,41 +106,35 @@ chmod 600 "$PRIVATE_FILE"
 keep() { printf '%s=%s\n' "$1" "$2" >>"$PRIVATE_FILE"; }
 kept() { sed -n "s/^$1=//p" "$PRIVATE_FILE" | tail -1; }
 
-# ---------- account ID and invited emails ----------
-everywhere CLOUDFLARE_ACCOUNT_ID || save_both CLOUDFLARE_ACCOUNT_ID "$ACCOUNT"
-
-if ! everywhere INVITED_EMAILS; then
-  if [[ -z ${INVITED_EMAILS:-} ]]; then
-    default=$(git config user.email || true)
-    [[ $default == *noreply* ]] && default=
-    read -rp "Emails that may log in, comma separated${default:+ [$default]}: " INVITED_EMAILS
-    INVITED_EMAILS=${INVITED_EMAILS:-$default}
-  fi
-  [[ $INVITED_EMAILS == *@* ]] || stop "at least one email address is needed"
-  save_both INVITED_EMAILS "$INVITED_EMAILS"
-fi
+has CLOUDFLARE_ACCOUNT_ID || save CLOUDFLARE_ACCOUNT_ID "$ACCOUNT"
 
 # ---------- state passphrase ----------
-if ! everywhere STATE_PASSPHRASE; then
+buckets=$(cf GET /r2/buckets)
+bucket_exists() { jq -e --arg n "$BUCKET" '.buckets[]? | select(.name == $n)' <<<"$buckets" >/dev/null; }
+
+if ! has STATE_PASSPHRASE; then
   passphrase=$(kept STATE_PASSPHRASE)
-  if [[ -z $passphrase ]]; then
-    # A new passphrase would replace the one that may already protect the state.
-    if has infra-plan STATE_PASSPHRASE || has infra STATE_PASSPHRASE; then
-      stop "only one environment has STATE_PASSPHRASE. Add it to the other from your password manager: gh secret set STATE_PASSPHRASE --env NAME"
+  if [[ -z $passphrase ]] && bucket_exists; then
+    # A new passphrase could never open the state that is already there.
+    passphrase=${STATE_PASSPHRASE:-}
+    if [[ -z $passphrase ]]; then
+      read -rsp "A state bucket already exists. Paste its state passphrase (hidden): " passphrase || true
+      echo
     fi
+    (( ${#passphrase} >= 32 )) || stop "the existing state passphrase is needed, from your password manager"
+  elif [[ -z $passphrase ]]; then
     passphrase=$(openssl rand -base64 48 | tr -d '\n')
     keep STATE_PASSPHRASE "$passphrase"
   fi
-  save_both STATE_PASSPHRASE "$passphrase"
+  save STATE_PASSPHRASE "$passphrase"
 fi
 
 # ---------- state bucket ----------
-buckets=$(cf GET /r2/buckets)
-if jq -e --arg n "$BUCKET" '.buckets[]? | select(.name == $n)' <<<"$buckets" >/dev/null; then
+if bucket_exists; then
   echo "Bucket $BUCKET already exists"
 else
   cf POST /r2/buckets "$(jq -nc --arg n "$BUCKET" '{name: $n}')" >/dev/null
-  echo "Created bucket $BUCKET (European Union)"
+  echo "Created bucket $BUCKET (jurisdiction: $JURISDICTION)"
 fi
 
 # ---------- API tokens ----------
@@ -151,24 +155,24 @@ new_token() { # new_token NAME POLICIES ; sets token_id and token_value
   [[ -n $token_value && $token_value != null ]] || stop "Cloudflare returned no value for $1"
 }
 
-if ! has infra-plan CLOUDFLARE_API_TOKEN; then
-  new_token tusdineros-plan "$plan_policy"
-  save infra-plan CLOUDFLARE_API_TOKEN "$token_value"
+if ! has CLOUDFLARE_PLAN_TOKEN; then
+  new_token "$NAME-plan" "$plan_policy"
+  save CLOUDFLARE_PLAN_TOKEN "$token_value"
 fi
-if ! has infra CLOUDFLARE_API_TOKEN; then
-  new_token tusdineros-apply "$apply_policy"
-  save infra CLOUDFLARE_API_TOKEN "$token_value"
+if ! has CLOUDFLARE_APPLY_TOKEN; then
+  new_token "$NAME-apply" "$apply_policy"
+  save CLOUDFLARE_APPLY_TOKEN "$token_value"
 fi
-if ! { everywhere R2_ACCESS_KEY_ID && everywhere R2_SECRET_ACCESS_KEY; }; then
-  new_token tusdineros-state "$state_policy"
-  save_both R2_ACCESS_KEY_ID "$token_id"
+if ! { has R2_ACCESS_KEY_ID && has R2_SECRET_ACCESS_KEY; }; then
+  new_token "$NAME-state" "$state_policy"
+  save R2_ACCESS_KEY_ID "$token_id"
   # For R2, the secret key is the SHA-256 of the token value.
-  save_both R2_SECRET_ACCESS_KEY "$(printf '%s' "$token_value" | sha256sum | cut -d' ' -f1)"
+  save R2_SECRET_ACCESS_KEY "$(printf '%s' "$token_value" | sha256sum | cut -d' ' -f1)"
 fi
 
 # ---------- service tokens for automated tests ----------
 services=$(cf GET "/access/service_tokens?per_page=50")
-for name in tusdineros-test-a tusdineros-test-b tusdineros-prod-health; do
+for name in "$NAME-test-a" "$NAME-test-b" "$NAME-prod-health"; do
   id=$(jq -r --arg n "$name" '[.[] | select(.name == $n)][0].id // empty' <<<"$services")
   # An existing one is never changed, so running this again cannot break what already uses it.
   if [[ -n $id ]]; then

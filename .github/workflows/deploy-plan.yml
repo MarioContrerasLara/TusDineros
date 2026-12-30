@@ -1,0 +1,93 @@
+# Shared workflow: a deployer's private repository calls it to see what would change.
+# See docs/deploy.md.
+name: Plan infrastructure (shared)
+
+on:
+  workflow_call:
+    secrets:
+      CLOUDFLARE_ACCOUNT_ID:
+        required: true
+      CLOUDFLARE_PLAN_TOKEN:
+        required: true
+      R2_ACCESS_KEY_ID:
+        required: true
+      R2_SECRET_ACCESS_KEY:
+        required: true
+      STATE_PASSPHRASE:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: infrastructure
+      cancel-in-progress: false
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PLAN_TOKEN }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      TF_VAR_account_id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      TF_VAR_state_passphrase: ${{ secrets.STATE_PASSPHRASE }}
+      TF_IN_AUTOMATION: 'true'
+      TF_INPUT: 'false'
+    steps:
+      # The deployer's repository: the settings.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: deploy
+          persist-credentials: false
+      # This repository, at the exact version the deployer's workflow asked for.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: app
+          persist-credentials: false
+      - run: app/.github/scripts/install-tofu.sh
+      - name: Read the settings
+        env:
+          ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          app/scripts/read-config.sh deploy/config.json "$ACCOUNT_ID" >> "$GITHUB_ENV"
+          cp deploy/config.json app/infra/config.auto.tfvars.json
+      - name: Connect to the state
+        working-directory: app/infra
+        run: |
+          tofu init -lockfile=readonly \
+            -backend-config="bucket=$STATE_BUCKET" -backend-config="key=$STATE_KEY"
+      - name: Plan
+        id: plan
+        working-directory: app/infra
+        env:
+          CODE_VERSION: ${{ job.workflow_sha }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          code=0
+          tofu plan -detailed-exitcode -out=infra.tfplan || code=$?
+          case $code in
+            0)
+              echo "has_changes=false" >> "$GITHUB_OUTPUT"
+              echo "Nothing to change." >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            2)
+              echo "has_changes=true" >> "$GITHUB_OUTPUT"
+              echo "$CODE_VERSION" > code-version
+              echo "Read the plan. To apply it, run **Apply** with plan run \`$RUN_ID\`." >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            *) exit "$code" ;;
+          esac
+      # The plan file is encrypted with the state passphrase.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.plan.outputs.has_changes == 'true'
+        with:
+          name: plan
+          path: |
+            app/infra/infra.tfplan
+            app/infra/code-version
+          retention-days: 1

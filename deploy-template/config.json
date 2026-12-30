@@ -1,0 +1,10 @@
+{
+  "name": "tusdineros",
+  "jurisdiction": "eu",
+  "domains": {
+    "dev": "tusdineros-dev.example.com",
+    "uat": "tusdineros-uat.example.com",
+    "prod": "tusdineros.example.com"
+  },
+  "invited_emails": ["you@example.com"]
+}

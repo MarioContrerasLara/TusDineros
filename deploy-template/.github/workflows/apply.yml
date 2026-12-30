@@ -1,0 +1,26 @@
+# Changes real infrastructure. Read the plan first.
+name: Apply
+
+on:
+  workflow_dispatch:
+    inputs:
+      plan_run:
+        description: Run ID of the Plan run to apply (shown in its summary)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  infrastructure:
+    uses: OWNER/TusDineros/.github/workflows/deploy-apply.yml@VERSION
+    with:
+      plan_run: ${{ inputs.plan_run }}
+    secrets:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_APPLY_TOKEN: ${{ secrets.CLOUDFLARE_APPLY_TOKEN }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      STATE_PASSPHRASE: ${{ secrets.STATE_PASSPHRASE }}
