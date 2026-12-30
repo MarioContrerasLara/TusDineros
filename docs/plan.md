@@ -177,7 +177,7 @@ Pull requests are squashed into one commit, so one feature creates one version. 
 
 1. **Fund prices** are the largest risk. No clearly suitable free source found yet for index funds domiciled in Ireland or Luxembourg.
 2. **MyInvestor export format:** guides disagree on CSV or Excel.
-3. **OpenTofu state** can contain secrets. It is encrypted and kept in a private Backblaze bucket (spec 0.2).
+3. **OpenTofu state** can contain secrets. It is encrypted and kept in a private Cloudflare R2 bucket ([decision 0018](decisions/0018-state-in-r2.md)).
 4. **Backblaze details** to confirm at sign-up: no card needed, current free allowance, and whether the upload key can be stopped from deleting old backups.
 5. **Interface language.** Default: English, with texts kept in translation files so Spanish can follow.
 
