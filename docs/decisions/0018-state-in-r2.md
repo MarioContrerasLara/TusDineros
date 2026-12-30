@@ -4,7 +4,7 @@ Status: accepted, 2026-12-30
 
 ## Context
 
-OpenTofu has to keep a record of what it created, and GitHub Actions starts from an empty machine each time. Mario wants this in Cloudflare and free.
+OpenTofu has to keep a record of what it created, and GitHub Actions starts from an empty machine each time. The owner wants this in Cloudflare and free.
 
 ## Decision
 

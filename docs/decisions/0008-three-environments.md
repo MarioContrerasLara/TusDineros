@@ -8,7 +8,7 @@ New features need to be tried and retested before they touch real data.
 
 ## Decision
 
-Pull requests go to DEV, `main` goes to UAT, and Mario releases the same tested commit to PROD. DEV and UAT contain only generated data.
+Pull requests go to DEV, `main` goes to UAT, and the owner releases the same tested commit to PROD. DEV and UAT contain only generated data.
 
 ## Alternatives
 

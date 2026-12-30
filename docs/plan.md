@@ -2,9 +2,9 @@
 
 ## Context
 
-The repository holds only `Initial Plan Refined v1.md`, a broad draft covering investments and personal finance. Its immediate objective is to settle the architecture, data model and roadmap before any application code. This plan records what we decided and what is still open.
+The project started from a broad brief covering investments and personal finance. This plan settles the architecture, data model and roadmap, and records what is still open.
 
-Status: planning. No application code exists yet. Each phase starts only when Mario approves it.
+Status: planning. No application code exists yet. Each phase starts only when the owner approves it.
 
 ## Decisions made together
 
@@ -17,11 +17,12 @@ Status: planning. No application code exists yet. Each phase starts only when Ma
 | Tax | FIFO cost basis and traspasos handled correctly; no tax reports |
 | Privacy | Sensitive text fields encrypted by the app |
 | First importers | Trade Republic, then MyInvestor |
-| Repository | Public from the start |
+| Repository | Public from the start, with nothing specific to one deployment |
+| License | [Noncommercial](decisions/0021-noncommercial-license.md) |
 | Budget | Strictly free, apart from the domain |
 | Environments | DEV, UAT, PROD, with PROD released manually |
 | Infrastructure | OpenTofu from the start, Wrangler for the app |
-| Working method | Claude builds, Mario directs; architecture decided together |
+| Working method | Claude builds, the owner directs; architecture decided together |
 
 ## Architecture
 
@@ -69,15 +70,15 @@ Rules:
 |---|---|---|
 | DEV | The pull request branch, once checks pass | Generated, reset freely |
 | UAT | Every merge to `main`, automatically | Generated, kept between releases |
-| PROD | The exact commit tested in UAT, when Mario approves | Real |
+| PROD | The exact commit tested in UAT, when the owner approves | Real |
 | Demo (phase 7) | Same commit as PROD, read-only, no login | Invented |
 
 - All three share one Cloudflare account. See [decision 0016](decisions/0016-one-cloudflare-account.md).
 - Each environment has its own database, encryption key and secrets. Real data never leaves PROD except in encrypted backups.
-- Checks on every pull request: tests, types, linting, secret scan, dependency scan, OpenTofu format and validation. The OpenTofu plan runs on `main` and waits for approval. `main` rejects direct pushes.
+- Checks on every pull request: tests, types, linting, secret scan, dependency scan, OpenTofu format, validation and rule tests. Infrastructure is planned and applied by hand from a private repository. `main` rejects direct pushes.
 - **Database changes** run before the new code. Before PROD, the pipeline records a restore point. Columns are added first and removed in a later release, so the previous code version still works.
 - **Ownership split:** OpenTofu manages Access and the databases. Existing DNS and email routing are imported later. Wrangler manages the Worker, its settings and migrations. Nothing is managed by both.
-- **Public repository risk:** invited users' email addresses are OpenTofu input. They stay in secrets, never in files, and plan output must not print them.
+- **Settings:** names, domains and invited emails live in each deployer's private repository, never in this one. See [decision 0020](decisions/0020-deploy-from-a-private-repository.md).
 
 ## Testing
 
@@ -115,8 +116,8 @@ Rules:
 
 Nightly job: export with Wrangler, load into a temporary SQLite database, check integrity and row counts, encrypt with `age`, upload, record success.
 
-- GitHub holds only the public (encrypting) key. Mario holds the private key.
-- The app's field-encryption key is needed too. Both keys go in Mario's password manager plus one offline copy.
+- GitHub holds only the public (encrypting) key. The owner holds the private key.
+- The app's field-encryption key is needed too. Both keys go in the owner's password manager plus one offline copy.
 - Backups are never stored as GitHub artifacts, and logs never print data, because the repository is public.
 - The app warns when the last successful backup is over two days old, since GitHub disables scheduled jobs in public repositories after 60 days without activity.
 - **Restore drill:** before real data is allowed, then every three months. Restore into a temporary database and compare holdings with PROD, then delete it.
@@ -140,18 +141,18 @@ Grocery details come last in phase 8, because bank files contain only the total.
 
 ## How features are structured
 
-A feature is one thing Mario can see and test. It includes everything it needs: migration, rules, API, screen, tests and new generator cases. One feature = one spec, one GitHub issue, one branch, one pull request. If it needs more, or cannot be tested in a few steps, it is split.
+A feature is one thing the owner can see and test. It includes everything it needs: migration, rules, API, screen, tests and new generator cases. One feature = one spec, one GitHub issue, one branch, one pull request. If it needs more, or cannot be tested in a few steps, it is split.
 
 | Step | Who | Result |
 |---|---|---|
 | Define | Both | Draft spec, discussed |
-| Approve | Mario | No code before this |
+| Approve | Owner | No code before this |
 | Build | Claude | Pull request with green checks |
-| Try in DEV | Mario | Test steps pass |
-| Retest in UAT | Mario | Same steps pass on existing data |
-| Release | Mario | PROD approved, issue closed |
+| Try in DEV | Owner | Test steps pass |
+| Retest in UAT | Owner | Same steps pass on existing data |
+| Release | Owner | PROD approved, issue closed |
 
-**Spec template** (`docs/features/0.10-record-purchase.md`): goal; included; not included; rules with worked examples; data changes; acceptance criteria; automated tests; test steps for Mario; open questions.
+**Spec template** (`docs/features/0.10-record-purchase.md`): goal; included; not included; rules with worked examples; data changes; acceptance criteria; automated tests; test steps for the owner; open questions.
 
 **Tracking:** the spec file holds the content. The GitHub issue only holds status and a link. Each phase is a milestone.
 
@@ -171,7 +172,7 @@ All planned work is `0.x`. Every commit on `main` gets a tag and a GitHub releas
 | Starts with `fix` or `chore` | Patch number | `v0.4.1` → `v0.4.2` |
 | Anything else, such as `docs` | Patch number | `v0.4.1` → `v0.4.2` |
 
-Pull requests are squashed into one commit, so one feature creates one version. `v1.0.0` is created by hand, when Mario decides the app is ready.
+Pull requests are squashed into one commit, so one feature creates one version. `v1.0.0` is created by hand, when the owner decides the app is ready.
 
 ## Open points
 
@@ -181,35 +182,15 @@ Pull requests are squashed into one commit, so one feature creates one version. 
 4. **Backblaze details** to confirm at sign-up: no card needed, current free allowance, and whether the upload key can be stopped from deleting old backups.
 5. **Interface language.** Default: English, with texts kept in translation files so Spanish can follow.
 
-**Needed from Mario for phase 0:** the ISINs held, and one export each from Trade Republic and MyInvestor. Keep them outside the repository. Test files will be invented, using only the same structure.
+**Needed from the owner for phase 0:** the ISINs held, and one export each from Trade Republic and MyInvestor. Keep them outside the repository. Test files will be invented, using only the same structure.
 
 ## Verification
 
 Planning documents:
-- Every section of the original draft is covered in the plan, or listed as postponed with a reason.
-- Mario checks the worked examples by hand: purchase with fee, partial sale under FIFO, dividend with tax withheld, purchase in USD, traspaso.
+- The owner checks the worked examples by hand: purchase with fee, partial sale under FIFO, dividend with tax withheld, purchase in USD, traspaso.
 - No personal data, email address or secret appears in any file.
 
 Later phases:
 - Approved examples become automated tests.
 - Tests prove that one user cannot read another's data.
 - Holdings are compared with the broker's own screen before each phase is accepted.
-
-## Coverage of the original draft
-
-| Draft section | Where it is handled |
-|---|---|
-| 2 Infrastructure | Architecture; Environments and delivery |
-| 3.1 Investment import | Phase 2 (manual), phase 4 (files) |
-| 3.2 Prices | Phase 3. Changed: daily prices are stored |
-| 3.3 Benchmarks | Phase 5. The app informs; it does not recommend buying or selling |
-| 3.4 Automatic investments | Phase 6. Changed: always confirmed, never registered silently |
-| 3.5 Investment types | ETFs, stocks and funds in phase 2; the rest in phase 6 |
-| 3.6 Views | Phase 5: by broker, asset class, instrument type and overall |
-| 4.1 to 4.5 Income and expenses | Phase 8. Investment dividends and interest are in phase 2 |
-| 4.6 Accounts and cash | Investment cash accounts in phase 2; everyday banking and savings goals in phase 8 |
-| 4.7 Loans | Phase 8. The data model already allows for them |
-| 5 Email | Existing setup kept. Brevo in phase 9, because Access handles login emails |
-| 6 Data entry | Manual in phase 2, files in phase 4, scheduled in phase 6 |
-| 7 Architecture, database, roadmap, design | This plan, `data-model.md` and `features/` |
-| 8 Priorities | Reflected in `decisions/` |

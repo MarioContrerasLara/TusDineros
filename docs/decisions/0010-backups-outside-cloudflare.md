@@ -17,4 +17,4 @@ Export PROD every night, verify it, encrypt it and store it in a private Backbla
 
 ## Consequences
 
-Up to a day of data can be lost in the worst case. Recovery needs two keys kept by Mario. Data is briefly readable on the GitHub machine during the export.
+Up to a day of data can be lost in the worst case. Recovery needs two keys kept by the owner. Data is briefly readable on the GitHub machine during the export.
