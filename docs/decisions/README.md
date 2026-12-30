@@ -1,0 +1,18 @@
+# Decisions
+
+Each record explains one choice, the alternatives and the consequences. If a decision changes, add a new record that replaces the old one.
+
+| No. | Decision |
+|---|---|
+| 0001 | [One application on Cloudflare's free plan](0001-one-worker-on-cloudflare.md) |
+| 0002 | [TypeScript and React](0002-typescript-and-react.md) |
+| 0003 | [Each financial action is one event with several entries](0003-event-with-entries.md) |
+| 0004 | [Store daily prices](0004-store-daily-prices.md) |
+| 0005 | [Import files, processed in the browser](0005-files-not-bank-connections.md) |
+| 0006 | [Log in with Cloudflare Access](0006-cloudflare-access-login.md) |
+| 0007 | [Encrypt sensitive text fields](0007-encrypt-sensitive-text.md) |
+| 0008 | [DEV, UAT and PROD with manual release](0008-three-environments.md) |
+| 0009 | [OpenTofu for infrastructure, Wrangler for the app](0009-opentofu-and-wrangler.md) |
+| 0010 | [Encrypted backups outside Cloudflare](0010-backups-outside-cloudflare.md) |
+| 0011 | [FIFO cost and Spanish fund traspasos](0011-fifo-and-traspasos.md) |
+| 0012 | [Automatic versions and releases](0012-automatic-versions.md) |
