@@ -1,4 +1,4 @@
-# Identifiers, not secrets. Feature 0.3 and 0.4 need them.
+# Identifiers, not secrets. Feature 0.4 and 0.5 need them.
 output "database_ids" {
   value = { for env, db in cloudflare_d1_database.app : env => db.id }
 }
