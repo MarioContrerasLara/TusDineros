@@ -78,6 +78,19 @@ Rules:
 - **Ownership split:** OpenTofu manages DNS, Access, email routing and the databases themselves. Wrangler manages the Worker, its settings and migrations. Nothing is managed by both.
 - **Public repository risk:** invited users' email addresses are OpenTofu input. They stay in secrets, never in files, and plan output must not print them.
 
+## Testing
+
+| Level | What it checks | When GitHub Actions runs it |
+|---|---|---|
+| Unit and component | Financial rules, API and screens in isolation | Every pull request, before deploying |
+| End-to-end (Playwright) | A real browser uses the app as a person would | Every pull request, against DEV. Required to merge |
+| Smoke | The release is running and protected | After each UAT and PROD deployment |
+
+- DEV tests start with feature 0.3, when DEV exists.
+- Automated tests create and reset only their own test users, so manual testing in DEV is not wiped.
+- PROD checks only read. Nothing is ever written there.
+- Every spec lists its automated tests. They are added or updated in the same pull request as the feature.
+
 ## Test data (DEV and UAT)
 
 Real data is never used or copied. One generator combines:
@@ -137,13 +150,13 @@ A feature is one thing Mario can see and test. It includes everything it needs: 
 | Retest in UAT | Mario | Same steps pass on existing data |
 | Release | Mario | PROD approved, issue closed |
 
-**Spec template** (`docs/features/0.9-record-purchase.md`): goal; included; not included; rules with worked examples; data changes; acceptance criteria; test steps for Mario; open questions.
+**Spec template** (`docs/features/0.9-record-purchase.md`): goal; included; not included; rules with worked examples; data changes; acceptance criteria; automated tests; test steps for Mario; open questions.
 
 **Tracking:** the spec file holds the content. The GitHub issue only holds status and a link. Each phase is a milestone.
 
 **Code:** each feature has its own folder under `src/web/features` and `src/server/features`. Financial rules stay shared in `src/domain`.
 
-**Done means:** acceptance criteria met, tests pass, generator cases added, docs updated, running in PROD.
+**Done means:** acceptance criteria met, unit and end-to-end tests written or updated and passing, generator cases added, docs updated, running in PROD.
 
 Every piece of work has a spec, listed in the [feature index](features/README.md). Phases 0 to 7 have drafts and later work has outlines. Each spec is reviewed again before it is built.
 
