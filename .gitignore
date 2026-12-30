@@ -1,0 +1,43 @@
+# Real financial data. Invented test files belong in tests/fixtures.
+/private/
+*.csv
+*.xls
+*.xlsx
+*.pdf
+!tests/fixtures/**
+
+# Secrets and keys
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+*.key
+*.pem
+*.agekey
+
+# Databases and backups
+*.sqlite
+*.sqlite3
+*.db
+*.age
+/backups/
+
+# OpenTofu (keep .terraform.lock.hcl in git)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+
+# Dependencies and builds
+node_modules/
+dist/
+.wrangler/
+coverage/
+playwright-report/
+test-results/
+*.log
