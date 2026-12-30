@@ -22,7 +22,7 @@ Research produces documents, not app functions, so it has no version of its own.
 
 | Feature | Depends on | Status |
 |---|---|---|
-| [0.1 Project skeleton and pull request checks](0.1-project-skeleton.md) | none | Draft |
+| [0.1 Project skeleton and pull request checks](0.1-project-skeleton.md) | none | Released |
 | [0.2 Infrastructure with OpenTofu](0.2-infrastructure.md) | 0.1 | Draft |
 | [0.3 Delivery to DEV, UAT and PROD](0.3-delivery.md) | 0.2 | Draft |
 | [0.4 Login and user identity](0.4-login.md) | 0.3 | Draft |

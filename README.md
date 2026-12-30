@@ -2,7 +2,7 @@
 
 A private app for tracking investments across brokers: what you own, what it cost, what it is worth, and how it compares with the market. Personal finance tracking will follow.
 
-**Status:** planning. There is no application code yet.
+**Status:** early development. The app is an empty skeleton with automatic checks.
 
 ## Principles
 
@@ -10,6 +10,29 @@ A private app for tracking investments across brokers: what you own, what it cos
 - **Correct figures first.** Holdings and gains are calculated from transactions, using exact decimals and tested examples.
 - **Your data can leave.** Full export and deletion are part of the first version.
 - **No running costs.** Built to stay within free plans.
+
+## Run it locally
+
+You need [Node.js](https://nodejs.org) 22.22.2 or newer. No Cloudflare account is needed.
+
+```bash
+git clone https://github.com/MarioContrerasLara/TusDineros.git
+cd TusDineros
+npm ci
+npm run dev
+```
+
+Open the address it prints. The page should show **Server: OK**.
+
+| Command | What it does |
+|---|---|
+| `npm run check` | Everything a pull request runs: linting, types, tests and build |
+| `npm test` | Tests only |
+| `npm run format` | Fixes code formatting |
+
+## Contributing
+
+Changes reach `main` only through a pull request whose title starts with `feature:`, `fix:`, `chore:` or `docs:`. The title decides the [version](docs/plan.md#versions).
 
 ## Documentation
 

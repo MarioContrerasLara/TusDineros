@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tusdineros",
+  "main": "src/server/index.ts",
+  "compatibility_date": "2026-12-17",
+  "send_metrics": false,
+  // One Worker serves the React app and the API.
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"],
+  },
+}

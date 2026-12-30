@@ -1,0 +1,6 @@
+# Documents are written by hand and left as they are.
+*.md
+dist
+.wrangler
+coverage
+package-lock.json
