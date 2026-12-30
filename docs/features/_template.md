@@ -24,6 +24,10 @@ New tables or columns, and whether the previous app version still works with the
 
 - [ ] Something that can be observed as true or false
 
+## Automated tests
+
+Unit and end-to-end tests to add or change. See [testing](../plan.md#testing).
+
 ## Test steps for Mario
 
 1. A short sequence to follow in DEV, then again in UAT

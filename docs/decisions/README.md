@@ -18,3 +18,4 @@ Each record explains one choice, the alternatives and the consequences. If a dec
 | 0012 | [Automatic versions and releases](0012-automatic-versions.md) |
 | 0013 | [SHA-256 repository](0013-sha-256-repository.md) |
 | 0014 | [Stay on Cloudflare's Vite plugin 1.x](0014-vite-plugin-1.md) |
+| 0015 | [Three levels of automated tests](0015-testing-levels.md) |
