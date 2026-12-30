@@ -14,7 +14,7 @@ We know exactly what Trade Republic and MyInvestor exports contain.
 
 ## Not included
 
-- Import code (0.21 and 0.23), other brokers
+- Import code (0.22 and 0.24), other brokers
 
 ## Rules and examples
 

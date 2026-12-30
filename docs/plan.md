@@ -87,7 +87,7 @@ Rules:
 | End-to-end (Playwright) | A real browser uses the app as a person would | Every pull request, against DEV. Required to merge |
 | Smoke | The release is running and protected | After each UAT and PROD deployment |
 
-- DEV tests start with feature 0.3, when DEV exists.
+- DEV tests start with feature 0.4, when DEV exists.
 - Automated tests create and reset only their own test users, so manual testing in DEV is not wiped.
 - PROD checks only read. Nothing is ever written there.
 - Every spec lists its automated tests. They are added or updated in the same pull request as the feature.
@@ -151,7 +151,7 @@ A feature is one thing Mario can see and test. It includes everything it needs: 
 | Retest in UAT | Mario | Same steps pass on existing data |
 | Release | Mario | PROD approved, issue closed |
 
-**Spec template** (`docs/features/0.9-record-purchase.md`): goal; included; not included; rules with worked examples; data changes; acceptance criteria; automated tests; test steps for Mario; open questions.
+**Spec template** (`docs/features/0.10-record-purchase.md`): goal; included; not included; rules with worked examples; data changes; acceptance criteria; automated tests; test steps for Mario; open questions.
 
 **Tracking:** the spec file holds the content. The GitHub issue only holds status and a link. Each phase is a milestone.
 
