@@ -72,10 +72,11 @@ Rules:
 | PROD | The exact commit tested in UAT, when Mario approves | Real |
 | Demo (phase 7) | Same commit as PROD, read-only, no login | Invented |
 
+- All three share one Cloudflare account. See [decision 0016](decisions/0016-one-cloudflare-account.md).
 - Each environment has its own database, encryption key and secrets. Real data never leaves PROD except in encrypted backups.
-- Checks on every pull request: tests, types, linting, secret scan, dependency scan, OpenTofu plan. `main` rejects direct pushes.
+- Checks on every pull request: tests, types, linting, secret scan, dependency scan, OpenTofu format and validation. The OpenTofu plan runs on `main` and waits for approval. `main` rejects direct pushes.
 - **Database changes** run before the new code. Before PROD, the pipeline records a restore point. Columns are added first and removed in a later release, so the previous code version still works.
-- **Ownership split:** OpenTofu manages DNS, Access, email routing and the databases themselves. Wrangler manages the Worker, its settings and migrations. Nothing is managed by both.
+- **Ownership split:** OpenTofu manages Access and the databases. Existing DNS and email routing are imported later. Wrangler manages the Worker, its settings and migrations. Nothing is managed by both.
 - **Public repository risk:** invited users' email addresses are OpenTofu input. They stay in secrets, never in files, and plan output must not print them.
 
 ## Testing
@@ -176,7 +177,7 @@ Pull requests are squashed into one commit, so one feature creates one version. 
 
 1. **Fund prices** are the largest risk. No clearly suitable free source found yet for index funds domiciled in Ireland or Luxembourg.
 2. **MyInvestor export format:** guides disagree on CSV or Excel.
-3. **OpenTofu state** can contain secrets. Proposal: encrypt it and keep it in a second private Backblaze bucket. To confirm in phase 1.
+3. **OpenTofu state** can contain secrets. It is encrypted and kept in a private Backblaze bucket (spec 0.2).
 4. **Backblaze details** to confirm at sign-up: no card needed, current free allowance, and whether the upload key can be stopped from deleting old backups.
 5. **Interface language.** Default: English, with texts kept in translation files so Spanish can follow.
 
