@@ -16,3 +16,4 @@ Each record explains one choice, the alternatives and the consequences. If a dec
 | 0010 | [Encrypted backups outside Cloudflare](0010-backups-outside-cloudflare.md) |
 | 0011 | [FIFO cost and Spanish fund traspasos](0011-fifo-and-traspasos.md) |
 | 0012 | [Automatic versions and releases](0012-automatic-versions.md) |
+| 0013 | [SHA-256 repository](0013-sha-256-repository.md) |
