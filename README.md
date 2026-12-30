@@ -28,11 +28,13 @@ Open the address it prints. The page should show **Server: OK**.
 |---|---|
 | `npm run check` | Everything a pull request runs: linting, types, tests and build |
 | `npm test` | Tests only |
-| `npm run format` | Fixes code formatting |
+| `npm run format` | Fixes formatting, line endings and final newlines |
 
 ## Contributing
 
 Changes reach `main` only through a pull request whose title starts with `feature:`, `fix:`, `chore:` or `docs:`. The title decides the [version](docs/plan.md#versions).
+
+Every file is UTF-8 with LF line endings and no final newline. See [decision 0019](docs/decisions/0019-file-format.md).
 
 ## Documentation
 

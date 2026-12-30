@@ -8,8 +8,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "lint": "eslint . && prettier --check .",
-    "format": "prettier --write .",
+    "lint": "node scripts/check-files.mjs && eslint .",
+    "format": "node scripts/check-files.mjs --fix",
     "typecheck": "tsc -p tsconfig.web.json && tsc -p tsconfig.server.json && tsc -p tsconfig.node.json",
     "test": "vitest run",
     "check": "npm run lint && npm run typecheck && npm test && npm run build"
