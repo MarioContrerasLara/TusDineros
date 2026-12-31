@@ -20,7 +20,7 @@ Status: planning. No application code exists yet. Each phase starts only when th
 | Repository | Public from the start, with nothing specific to one deployment |
 | License | [Noncommercial](decisions/0021-noncommercial-license.md) |
 | Budget | Strictly free, apart from the domain |
-| Environments | DEV, UAT, PROD, with PROD released manually |
+| Environments | DEV, UAT, PROD, each deployed by hand |
 | Infrastructure | OpenTofu from the start, Wrangler for the app |
 | Working method | Claude builds, the owner directs; architecture decided together |
 
@@ -68,14 +68,14 @@ Rules:
 
 | Environment | Receives | Data |
 |---|---|---|
-| DEV | The pull request branch, once checks pass | Generated, reset freely |
-| UAT | Every merge to `main`, automatically | Generated, kept between releases |
+| DEV | A pull request whose checks passed, when the owner deploys it | Generated, reset freely |
+| UAT | A released version, when the owner deploys it | Generated, kept between releases |
 | PROD | The exact commit tested in UAT, when the owner approves | Real |
 | Demo (phase 7) | Same commit as PROD, read-only, no login | Invented |
 
 - All three share one Cloudflare account. See [decision 0016](decisions/0016-one-cloudflare-account.md).
 - Each environment has its own database, encryption key and secrets. Real data never leaves PROD except in encrypted backups.
-- Checks on every pull request: tests, types, linting, secret scan, dependency scan, OpenTofu format, validation and rule tests. Infrastructure is planned and applied by hand from a private repository. `main` rejects direct pushes.
+- Checks on every pull request: unit and end-to-end tests, types, linting, secret scan, dependency scan, OpenTofu format, validation and rule tests. Infrastructure is planned and applied by hand from a private repository. `main` rejects direct pushes.
 - **Database changes** run before the new code. Before PROD, the pipeline records a restore point. Columns are added first and removed in a later release, so the previous code version still works.
 - **Ownership split:** OpenTofu manages Access and the databases. Existing DNS and email routing are imported later. Wrangler manages the Worker, its settings and migrations. Nothing is managed by both.
 - **Settings:** names, domains and invited emails live in each deployer's private repository, never in this one. See [decision 0020](decisions/0020-deploy-from-a-private-repository.md).
@@ -85,10 +85,10 @@ Rules:
 | Level | What it checks | When GitHub Actions runs it |
 |---|---|---|
 | Unit and component | Financial rules, API and screens in isolation | Every pull request, before deploying |
-| End-to-end (Playwright) | A real browser uses the app as a person would | Every pull request, against DEV. Required to merge |
+| End-to-end (Playwright) | A real browser uses the app as a person would | Every pull request, against a temporary copy, required to merge. Again on DEV when deployed there |
 | Smoke | The release is running and protected | After each UAT and PROD deployment |
 
-- DEV tests start with feature 0.4, when DEV exists.
+- End-to-end tests start with feature 0.4. See [decision 0022](decisions/0022-deployments-started-by-hand.md).
 - Automated tests create and reset only their own test users, so manual testing in DEV is not wiped.
 - PROD checks only read. Nothing is ever written there.
 - Every spec lists its automated tests. They are added or updated in the same pull request as the feature.

@@ -25,3 +25,4 @@ Each record explains one choice, the alternatives and the consequences. If a dec
 | 0019 | [UTF-8, LF and no final newline](0019-file-format.md) |
 | 0020 | [Deploy from a private repository](0020-deploy-from-a-private-repository.md) |
 | 0021 | [Noncommercial license](0021-noncommercial-license.md) |
+| 0022 | [Deployments are started by hand](0022-deployments-started-by-hand.md) |
