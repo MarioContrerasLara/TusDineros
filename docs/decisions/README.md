@@ -27,3 +27,4 @@ Each record explains one choice, the alternatives and the consequences. If a dec
 | 0021 | [Noncommercial license](0021-noncommercial-license.md) |
 | 0022 | [Deployments are started by hand](0022-deployments-started-by-hand.md) |
 | 0023 | [Invited users per environment](0023-invited-users-per-environment.md) |
+| 0024 | [Users have an ID of our own](0024-our-own-user-id.md) |
