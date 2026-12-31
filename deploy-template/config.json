@@ -6,5 +6,9 @@
     "uat": "tusdineros-uat.example.com",
     "prod": "tusdineros.example.com"
   },
-  "invited_emails": ["you@example.com"]
+  "invited_emails": {
+    "dev": ["you+dev@example.com"],
+    "uat": ["you+uat@example.com"],
+    "prod": ["you@example.com"]
+  }
 }

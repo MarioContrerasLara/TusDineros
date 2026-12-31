@@ -40,15 +40,16 @@ variable "domains" {
 }
 
 variable "invited_emails" {
-  description = "Email addresses that may log in."
-  type        = list(string)
+  description = "Email addresses that may log in to each environment."
+  type        = object({ dev = list(string), uat = list(string), prod = list(string) })
   sensitive   = true
 
   validation {
-    condition = length(var.invited_emails) > 0 && alltrue(
-      [for email in var.invited_emails : strcontains(email, "@")]
-    )
-    error_message = "invited_emails must list at least one email address, and only email addresses."
+    condition = alltrue([
+      for emails in values(var.invited_emails) :
+      length(emails) > 0 && alltrue([for email in emails : strcontains(email, "@")])
+    ])
+    error_message = "invited_emails must list at least one email address for each of dev, uat and prod, and only email addresses."
   }
 }
 
