@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
 # The smoke test after a deployment. Usage: check-deployment.sh https://ADDRESS
 # Every address must refuse a request without login, and /api/smoke must report what was deployed.
-# Reads ENVIRONMENT (dev, uat, prod), VERSION, COMMIT, ACCESS_CLIENT_ID and ACCESS_CLIENT_SECRET.
+# With LOGIN=true, for versions that check logins, the app must also be ready to check them, and in
+# DEV and UAT it must take the test token as a user.
+# Reads ENVIRONMENT (dev, uat, prod), VERSION, COMMIT, LOGIN, ACCESS_CLIENT_ID and
+# ACCESS_CLIENT_SECRET.
 set -euo pipefail
 
 base=${1:?usage: check-deployment.sh https://ADDRESS}
 : "${ENVIRONMENT:?}" "${VERSION:?}" "${ACCESS_CLIENT_ID:?}" "${ACCESS_CLIENT_SECRET:?}"
 COMMIT=${COMMIT:-}
+LOGIN=${LOGIN:-false}
 # A new address needs a few minutes for its DNS record and certificate.
 ATTEMPTS=${ATTEMPTS:-30}
 DELAY=${DELAY:-10}
@@ -25,14 +29,25 @@ refused() { # refused PATH ; 0 refused, 1 no answer yet, stops if the app answer
   return 1
 }
 
+with_test_token() { # with_test_token PATH
+  curl -sS --max-time 20 --fail \
+    -H @<(printf 'CF-Access-Client-Id: %s\nCF-Access-Client-Secret: %s\n' \
+      "$ACCESS_CLIENT_ID" "$ACCESS_CLIENT_SECRET") "$base$1"
+}
+
 reports() {
   local body
-  body=$(curl -sS --max-time 20 --fail \
-    -H @<(printf 'CF-Access-Client-Id: %s\nCF-Access-Client-Secret: %s\n' \
-      "$ACCESS_CLIENT_ID" "$ACCESS_CLIENT_SECRET") "$base/api/smoke") || return 1
-  jq -e --arg e "$ENVIRONMENT" --arg v "$VERSION" --arg c "$COMMIT" \
+  body=$(with_test_token /api/smoke) || return 1
+  jq -e --arg e "$ENVIRONMENT" --arg v "$VERSION" --arg c "$COMMIT" --arg l "$LOGIN" \
     '.status == "ok" and .database == "ok" and .environment == $e
-     and .version == $v and .commit == $c' <<<"$body" >/dev/null 2>&1
+     and .version == $v and .commit == $c and ($l != "true" or .login == "ok")' \
+    <<<"$body" >/dev/null 2>&1
+}
+
+recognises() {
+  local body
+  body=$(with_test_token /api/me) || return 1
+  jq -e --arg id "$ACCESS_CLIENT_ID" '.login == ($id | ascii_downcase)' <<<"$body" >/dev/null 2>&1
 }
 
 wait_for() { # wait_for DESCRIPTION COMMAND...
@@ -45,7 +60,10 @@ wait_for() { # wait_for DESCRIPTION COMMAND...
   stop "gave up waiting for: $what"
 }
 
-for path in / /api/health /api/smoke; do
+for path in / /api/health /api/me /api/smoke; do
   wait_for "$path is refused without login" refused "$path"
 done
 wait_for "/api/smoke reports $VERSION on $ENVIRONMENT" reports
+if [[ $LOGIN == true && $ENVIRONMENT != prod ]]; then
+  wait_for "the app recognises the test token as a user" recognises
+fi

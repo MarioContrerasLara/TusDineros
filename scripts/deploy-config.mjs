@@ -3,7 +3,11 @@
 // A setting in that version that is not listed here stops the run.
 //
 //   node deploy-config.mjs --config config.json --environment dev --version v1.0.0 \
-//     --commit abc1234 --database-id ID --bundle bundle --output run/wrangler.json
+//     --commit abc1234 --database-id ID --bundle bundle --output run/wrangler.json \
+//     --audience AUD --team https://NAME.cloudflareaccess.com
+//
+// The last two are needed by versions that check logins, and are left out for older ones. --team is
+// empty only while an address is published for the first time, and the app then refuses everyone.
 //
 // The environment "local" is the temporary copy that pull request tests use: it has no address.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -19,7 +23,9 @@ function stop(message) {
 
 const names = ['config', 'environment', 'version', 'commit', 'database-id', 'bundle', 'output'];
 const { values } = parseArgs({
-  options: Object.fromEntries(names.map((name) => [name, { type: 'string' }])),
+  options: Object.fromEntries(
+    [...names, 'audience', 'team'].map((name) => [name, { type: 'string' }]),
+  ),
 });
 for (const name of names) if (values[name] === undefined) stop(`--${name} is missing`);
 const { environment, bundle, output } = values;
@@ -71,7 +77,17 @@ only(
   '',
 );
 only(app.assets, ['not_found_handling', 'run_worker_first'], 'assets.');
-only(app.vars, ['APP_ENV', 'APP_VERSION', 'APP_COMMIT'], 'vars.');
+const loginSettings = ['ACCESS_TEAM_DOMAIN', 'ACCESS_AUD'];
+only(app.vars, ['APP_ENV', 'APP_VERSION', 'APP_COMMIT', ...loginSettings], 'vars.');
+const checksLogins = loginSettings.some((name) => name in (app.vars ?? {}));
+const audience = values.audience ?? '';
+const team = values.team ?? '';
+if (checksLogins && environment !== 'local' && !audience) {
+  stop('this version checks logins, and no --audience was given');
+}
+if (team && !/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(team)) {
+  stop('--team is not the address of a Zero Trust team');
+}
 const databases = app.d1_databases ?? [];
 if (databases.length > 1 || databases.some((database) => database.binding !== 'DB')) {
   stop('this version needs another database. Upgrade the version in your private repository.');
@@ -112,7 +128,12 @@ const result = {
       migrations_dir: path(join(bundle, 'migrations')),
     },
   ],
-  vars: { APP_ENV: environment, APP_VERSION: values.version, APP_COMMIT: values.commit },
+  vars: {
+    APP_ENV: environment,
+    APP_VERSION: values.version,
+    APP_COMMIT: values.commit,
+    ...(checksLogins ? { ACCESS_TEAM_DOMAIN: team, ACCESS_AUD: audience } : {}),
+  },
 };
 
 mkdirSync(here, { recursive: true });

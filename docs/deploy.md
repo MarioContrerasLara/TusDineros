@@ -89,7 +89,7 @@ In your private repository: Actions → **Deploy** → Run workflow. Choose the 
 
 A browser stays logged in as one person across the three addresses, for 24 hours by default. To use environments with different addresses side by side, use a private window or a separate browser profile for each.
 
-The page shows the environment and version that are running. A new address can take a few minutes the first time.
+The page shows the environment and version that are running, and who is signed in. **Log out** ends the login on all three addresses, which is how you change from one person to another. A new address can take a few minutes the first time.
 
 To try a pull request, choose `DEV` and type its number instead of a version. Its checks must have passed. Its own tests then run against DEV with the DEV test token, so **read a pull request before deploying it**. Pull requests from forks are refused. DEV keeps its data, unless it holds a database change that the new deployment does not have; then it is emptied.
 
@@ -105,6 +105,19 @@ npx wrangler d1 time-travel restore NAME-prod --bookmark=BOOKMARK
 ```
 
 Replace `NAME` with the `name` in your `config.json`. Cloudflare keeps restore points for 7 days on the free plan.
+
+## Changing your email address
+
+Your data is linked to an ID of its own, so it stays when your address changes. Do these in order, **before you log in with the new address**:
+
+1. Put the new address in `config.json`, then **Plan** and **Apply**.
+2. In Cloudflare: Storage & databases → D1 → `NAME-prod` → Console, and run this with your addresses in lowercase:
+
+   ```sql
+   UPDATE users SET login = 'new@example.com' WHERE login = 'old@example.com';
+   ```
+
+If you already logged in with the new address, the app made an empty record for it and the command is refused. Delete that record first, after checking that it is the new, empty one.
 
 ## Upgrading
 
