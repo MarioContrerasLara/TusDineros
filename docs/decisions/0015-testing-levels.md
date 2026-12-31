@@ -1,6 +1,6 @@
 # 0015. Three levels of automated tests
 
-Status: accepted, 2026-12-30
+Status: accepted, carried out differently since [0022](0022-deployments-started-by-hand.md). Was: accepted, 2026-12-30
 
 ## Context
 
