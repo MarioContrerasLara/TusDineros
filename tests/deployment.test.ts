@@ -45,12 +45,13 @@ function bundle(settings: object = {}) {
   );
 }
 
-function deployConfig(environment: string) {
+function deployConfig(environment: string, extra: string[] = []) {
   return run(process.execPath, [
     'scripts/deploy-config.mjs',
     ...['--config', join(dir, 'config.json'), '--environment', environment],
     ...['--version', 'v1.0.0', '--commit', 'abc1234', '--database-id', `id-of-${environment}`],
     ...['--bundle', join(dir, 'bundle'), '--output', join(dir, 'run', 'wrangler.json')],
+    ...extra,
   ]);
 }
 
@@ -100,10 +101,51 @@ describe('the configuration of a deployment', () => {
     bundle();
     writeFileSync(join(dir, 'bundle', 'wrangler.jsonc'), readFileSync('wrangler.jsonc'));
 
-    const { code, output } = await deployConfig('prod');
+    const { code, output } = await deployConfig('prod', login);
 
     expect(code, output).toBe(0);
     expect(written().d1_databases[0].database_id).toBe('id-of-prod');
+    expect(written().vars).toMatchObject({
+      APP_ENV: 'prod',
+      ACCESS_TEAM_DOMAIN: 'https://example-team.cloudflareaccess.com',
+      ACCESS_AUD: 'audience-of-prod',
+    });
+  });
+
+  // What a version that checks logins asks for.
+  const asksForLogin = { vars: { ACCESS_TEAM_DOMAIN: 'https://own.example.com', ACCESS_AUD: 'x' } };
+  const login = [
+    ...['--audience', 'audience-of-prod'],
+    ...['--team', 'https://example-team.cloudflareaccess.com'],
+  ];
+
+  test.each(['dev', 'uat', 'prod'])('never writes "local" for %s', async (environment) => {
+    bundle({ ...asksForLogin, vars: { ...asksForLogin.vars, APP_ENV: 'local' } });
+
+    const { code, output } = await deployConfig(environment, login);
+
+    expect(code, output).toBe(0);
+    expect(written().vars.APP_ENV).toBe(environment);
+  });
+
+  test('gives an older version no login settings', async () => {
+    bundle();
+
+    await deployConfig('uat', login);
+
+    expect(written().vars).not.toHaveProperty('ACCESS_AUD');
+  });
+
+  test('stops when the login settings cannot be found', async () => {
+    bundle(asksForLogin);
+
+    const noAudience = await deployConfig('uat', ['--audience', '']);
+    const strangeTeam = await deployConfig('uat', ['--audience', 'a', '--team', 'https://x.test']);
+
+    expect(noAudience.code).not.toBe(0);
+    expect(noAudience.output).toContain('no --audience');
+    expect(strangeTeam.code).not.toBe(0);
+    expect(strangeTeam.output).toContain('not the address of a Zero Trust team');
   });
 });
 
@@ -211,24 +253,29 @@ describe('the smoke test', () => {
   let server: Server;
   let open: boolean;
   let version: string;
+  let loginState: string;
+  let user: string;
 
   beforeEach(async () => {
     open = false;
     version = 'v1.2.0';
+    loginState = 'ok';
+    user = 'invented.access';
     server = createServer((request, response) => {
       const known = request.headers['cf-access-client-secret'] === 'invented-secret';
       if (!known && !open) {
         response.writeHead(302, { Location: 'https://team.cloudflareaccess.com/login' });
         return response.end();
       }
+      if (request.url === '/api/me') return response.end(JSON.stringify({ login: user }));
       const body = { status: 'ok', database: 'ok', environment: 'uat', version, commit: 'abc1234' };
-      response.end(JSON.stringify(body));
+      response.end(JSON.stringify({ ...body, login: loginState }));
     });
     await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
   });
   afterEach(() => server.close());
 
-  const check = () =>
+  const check = (extra: Record<string, string> = {}) =>
     run(
       resolve('scripts/check-deployment.sh'),
       [`http://127.0.0.1:${(server.address() as AddressInfo).port}`],
@@ -240,6 +287,7 @@ describe('the smoke test', () => {
         ACCESS_CLIENT_SECRET: 'invented-secret',
         ATTEMPTS: '2',
         DELAY: '0',
+        ...extra,
       },
     );
 
@@ -266,6 +314,100 @@ describe('the smoke test', () => {
 
     expect(code).not.toBe(0);
     expect(output).toContain('gave up waiting');
+  });
+
+  test('passes when the app takes the test token as a user', async () => {
+    const { code, output } = await check({ LOGIN: 'true' });
+
+    expect(code, output).toBe(0);
+    expect(output).toContain('recognises the test token');
+  });
+
+  test.each([
+    ['the app cannot check logins', () => (loginState = 'unavailable'), 'reports v1.2.0'],
+    ['the app does not recognise the test token', () => (user = 'other'), 'recognises the test'],
+  ])('fails when %s', async (_, break_, what) => {
+    break_();
+
+    const { code, output } = await check({ LOGIN: 'true' });
+
+    expect(code).not.toBe(0);
+    expect(output).toContain(`gave up waiting for: `);
+    expect(output).toContain(what);
+  });
+});
+
+describe('what the app needs to check a login', () => {
+  let server: Server;
+  let published: string[];
+  let redirect: string;
+
+  beforeEach(async () => {
+    published = ['app-dev.example.com'];
+    redirect = 'https://example-team.cloudflareaccess.com/cdn-cgi/access/login/app';
+    // Stands in both for the Cloudflare API and for the protected address.
+    server = createServer((request, response) => {
+      const url = request.url ?? '';
+      if (url.includes('/access/apps')) {
+        const result = [{ domain: 'app-dev.example.com', aud: 'audience-of-dev' }];
+        return response.end(JSON.stringify({ success: true, result }));
+      }
+      if (url.includes('/workers/domains')) {
+        const result = published.map((hostname) => ({ hostname }));
+        return response.end(JSON.stringify({ success: true, result }));
+      }
+      response.writeHead(302, { Location: redirect });
+      response.end();
+    });
+    await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  });
+  afterEach(() => server.close());
+
+  const script = (name: string, argument: string) => {
+    const address = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    return run(resolve('scripts', name), [argument], {
+      CF_API: address,
+      SITE: address,
+      CLOUDFLARE_ACCOUNT_ID: 'account',
+      CLOUDFLARE_API_TOKEN: 'invented-token',
+      ATTEMPTS: '2',
+      DELAY: '0',
+    });
+  };
+
+  test('the audience is that of the application at the address', async () => {
+    const found = await script('check-access.sh', 'app-dev.example.com');
+    const missing = await script('check-access.sh', 'app.example.com');
+
+    expect(found).toEqual({ code: 0, output: 'audience-of-dev\n' });
+    expect(missing.code).not.toBe(0);
+    expect(missing.output).toContain('no Access application');
+  });
+
+  test('the team is read from where Access sends a visitor', async () => {
+    const { code, output } = await script('access-team.sh', 'app-dev.example.com');
+
+    expect({ code, output }).toEqual({
+      code: 0,
+      output: 'https://example-team.cloudflareaccess.com\n',
+    });
+  });
+
+  test('an address that is not published yet is not asked for', async () => {
+    published = [];
+
+    const { code, output } = await script('access-team.sh', 'app-dev.example.com');
+
+    expect({ code, output }).toEqual({ code: 0, output: '' });
+  });
+
+  test('stops when a published address does not ask for a Cloudflare login', async () => {
+    redirect = 'https://elsewhere.example.com/login';
+
+    const { code, output } = await script('access-team.sh', 'app-dev.example.com');
+
+    expect(code).not.toBe(0);
+    expect(output).toContain('does not send visitors');
   });
 });
 

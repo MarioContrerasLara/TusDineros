@@ -5,4 +5,7 @@ export type Env = {
   APP_ENV: string;
   APP_VERSION: string;
   APP_COMMIT: string;
+  // What is needed to check a login: the Zero Trust team, and this environment's Access application.
+  ACCESS_TEAM_DOMAIN: string;
+  ACCESS_AUD: string;
 };

@@ -2,7 +2,7 @@
 
 A private app for tracking investments across brokers: what you own, what it cost, what it is worth, and how it compares with the market. Personal finance tracking will follow.
 
-**Status:** early development. The app only shows that it works, and can be deployed to DEV, UAT and PROD.
+**Status:** early development. The app shows that it works and who is signed in, and can be deployed to DEV, UAT and PROD.
 
 ## Principles
 

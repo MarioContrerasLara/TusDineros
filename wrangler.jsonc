@@ -21,5 +21,12 @@
       "migrations_dir": "migrations",
     },
   ],
-  "vars": { "APP_ENV": "local", "APP_VERSION": "development", "APP_COMMIT": "" },
+  "vars": {
+    "APP_ENV": "local",
+    "APP_VERSION": "development",
+    "APP_COMMIT": "",
+    // Empty here: a local copy has pretend users instead of a login.
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": "",
+  },
 }

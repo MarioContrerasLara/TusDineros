@@ -144,25 +144,41 @@ jobs:
           echo "database=$project-$NAME" >> "$GITHUB_OUTPUT"
           echo "domain=$domain" >> "$GITHUB_OUTPUT"
           echo "url=https://$domain" >> "$GITHUB_OUTPUT"
-      - name: Write the Cloudflare configuration
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
-          DATABASE: ${{ steps.settings.outputs.database }}
-        run: |
-          id=$("$WRANGLER" d1 list --json |
-            jq -r --arg n "$DATABASE" '[.[] | select(.name == $n)] | if length == 1 then .[0].uuid else empty end')
-          [[ -n $id ]] || { echo "STOP: there is no database called $DATABASE. Run Plan and Apply first."; exit 1; }
-          node tools/scripts/deploy-config.mjs --config deploy/config.json --environment "$NAME" \
-            --version "$VERSION" --commit "$COMMIT" --database-id "$id" \
-            --bundle bundle --output run/wrangler.json
       - name: Check that Access protects the address
+        id: access
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
           DOMAIN: ${{ steps.settings.outputs.domain }}
         run: |
           addresses=("$DOMAIN")
           [[ $NAME != prod ]] || addresses+=("$DOMAIN/api/smoke")
-          tools/scripts/check-access.sh "${addresses[@]}"
+          audience=$(tools/scripts/check-access.sh "${addresses[@]}")
+          echo "audience=$audience" >> "$GITHUB_OUTPUT"
+      # Versions that check logins also get what they need for it: see docs/features/0.5-login.md.
+      - name: Write the Cloudflare configuration
+        id: config
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
+          DATABASE: ${{ steps.settings.outputs.database }}
+          DOMAIN: ${{ steps.settings.outputs.domain }}
+          AUDIENCE: ${{ steps.access.outputs.audience }}
+        run: |
+          id=$("$WRANGLER" d1 list --json |
+            jq -r --arg n "$DATABASE" '[.[] | select(.name == $n)] | if length == 1 then .[0].uuid else empty end')
+          [[ -n $id ]] || { echo "STOP: there is no database called $DATABASE. Run Plan and Apply first."; exit 1; }
+          write() {
+            node tools/scripts/deploy-config.mjs --config deploy/config.json --environment "$NAME" \
+              --version "$VERSION" --commit "$COMMIT" --database-id "$id" \
+              --bundle bundle --output run/wrangler.json --audience "$AUDIENCE" --team "$1"
+          }
+          write ''
+          login=$(jq '.vars | has("ACCESS_AUD")' run/wrangler.json)
+          team=
+          if [[ $login == true ]]; then
+            team=$(tools/scripts/access-team.sh "$DOMAIN")
+            write "$team"
+          fi
+          { echo "database=$id"; echo "login=$login"; echo "team=$team"; } >> "$GITHUB_OUTPUT"
       - name: Empty the DEV database if an abandoned branch changed it
         if: needs.resolve.outputs.name == 'dev'
         env:
@@ -190,12 +206,29 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
         run: '"$WRANGLER" deploy --config run/wrangler.json'
+      # Only the first time: the team can be read once the address exists. Until then the app
+      # refuses everyone.
+      - name: Finish a new address
+        if: steps.config.outputs.login == 'true' && steps.config.outputs.team == ''
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
+          DATABASE_ID: ${{ steps.config.outputs.database }}
+          DOMAIN: ${{ steps.settings.outputs.domain }}
+          AUDIENCE: ${{ steps.access.outputs.audience }}
+        run: |
+          team=$(tools/scripts/access-team.sh "$DOMAIN")
+          [[ -n $team ]] || { echo "STOP: the address was not published"; exit 1; }
+          node tools/scripts/deploy-config.mjs --config deploy/config.json --environment "$NAME" \
+            --version "$VERSION" --commit "$COMMIT" --database-id "$DATABASE_ID" \
+            --bundle bundle --output run/wrangler.json --audience "$AUDIENCE" --team "$team"
+          "$WRANGLER" deploy --config run/wrangler.json
       - name: Smoke test
         env:
           ENVIRONMENT: ${{ needs.resolve.outputs.name }}
           ACCESS_CLIENT_ID: ${{ secrets.ACCESS_CLIENT_ID }}
           ACCESS_CLIENT_SECRET: ${{ secrets.ACCESS_CLIENT_SECRET }}
           URL: ${{ steps.settings.outputs.url }}
+          LOGIN: ${{ steps.config.outputs.login }}
         run: tools/scripts/check-deployment.sh "$URL"
 
   # The pull request's own tests, against the real DEV. They receive the DEV test token.
