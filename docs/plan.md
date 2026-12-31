@@ -4,7 +4,7 @@
 
 The project started from a broad brief covering investments and personal finance. This plan settles the architecture, data model and roadmap, and records what is still open.
 
-Status: planning. No application code exists yet. Each phase starts only when the owner approves it.
+Status: early development. Each feature is built only after the owner approves its spec.
 
 ## Decisions made together
 
