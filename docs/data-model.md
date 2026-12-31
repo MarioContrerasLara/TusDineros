@@ -12,7 +12,7 @@ Holdings, cost and gains are never stored as editable values. They are calculate
 
 | Table | Main fields | Notes |
 |---|---|---|
-| `users` | Access identity, base currency | Base currency is EUR for now |
+| `users` | Our own ID, login (email), base currency | Base currency is EUR for now |
 | `institutions` | Name, kind | Shared list of brokers and banks |
 | `accounts` | Owner, institution, kind, **name**, **identifier** | Brokerage, cash, savings or deposit |
 | `instruments` | ISIN or symbol, name, type, asset class, currency | Shared, or private to one user |
