@@ -1,18 +1,61 @@
+# name, jurisdiction, domains and invited_emails come from the deployer's config.json.
+# None has a default, so a missing one stops the run and is named.
+
+variable "name" {
+  description = "Start of every resource name."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9-]{1,30}[a-z0-9]$", var.name))
+    error_message = "name must be 3 to 32 lowercase letters, digits or hyphens, starting with a letter."
+  }
+}
+
+variable "jurisdiction" {
+  description = "Where the data is kept: eu, fedramp or default (no restriction)."
+  type        = string
+
+  validation {
+    condition     = contains(["eu", "fedramp", "default"], var.jurisdiction)
+    error_message = "jurisdiction must be eu, fedramp or default."
+  }
+}
+
+variable "domains" {
+  description = "Address of each environment."
+  type        = object({ dev = string, uat = string, prod = string })
+
+  validation {
+    condition = alltrue([
+      for domain in values(var.domains) :
+      can(regex("^([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}$", domain))
+    ])
+    error_message = "Each of the domains must be a plain host name such as app.example.com, without https:// or a path."
+  }
+
+  validation {
+    condition     = length(distinct(values(var.domains))) == 3
+    error_message = "The domains for dev, uat and prod must be different."
+  }
+}
+
+variable "invited_emails" {
+  description = "Email addresses that may log in."
+  type        = list(string)
+  sensitive   = true
+
+  validation {
+    condition = length(var.invited_emails) > 0 && alltrue(
+      [for email in var.invited_emails : strcontains(email, "@")]
+    )
+    error_message = "invited_emails must list at least one email address, and only email addresses."
+  }
+}
+
 variable "account_id" {
   description = "Cloudflare account ID."
   type        = string
   sensitive   = true
-}
-
-variable "invited_emails" {
-  description = "Comma-separated email addresses that may log in."
-  type        = string
-  sensitive   = true
-
-  validation {
-    condition     = length([for e in split(",", var.invited_emails) : e if strcontains(e, "@")]) > 0
-    error_message = "INVITED_EMAILS must contain at least one email address."
-  }
 }
 
 variable "state_passphrase" {

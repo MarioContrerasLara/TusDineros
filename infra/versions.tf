@@ -10,9 +10,8 @@ terraform {
 
   # State lives in a private Cloudflare R2 bucket, reached through its S3-compatible address.
   # The address contains the account ID, so it comes from the AWS_ENDPOINT_URL_S3 variable.
+  # The bucket and key depend on the deployment's name and are given to "tofu init".
   backend "s3" {
-    bucket = "tusdineros-state"
-    key    = "tusdineros/infra.tfstate"
     region = "auto"
 
     # Stops two runs from writing at the same time.

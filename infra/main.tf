@@ -1,22 +1,20 @@
 locals {
   environments = {
-    dev  = { domain = "tusdineros-dev.mariocl.com", automated_tests = true }
-    uat  = { domain = "tusdineros-uat.mariocl.com", automated_tests = true }
-    prod = { domain = "tusdineros.mariocl.com", automated_tests = false }
+    dev  = { domain = var.domains.dev, automated_tests = true }
+    uat  = { domain = var.domains.uat, automated_tests = true }
+    prod = { domain = var.domains.prod, automated_tests = false }
   }
 
   # How long a login lasts before a new emailed code is needed: 7 days.
   session_duration = "168h"
 
-  invited_emails = [
-    for email in split(",", var.invited_emails) : lower(trimspace(email)) if trimspace(email) != ""
-  ]
+  invited_emails = [for email in var.invited_emails : lower(trimspace(email))]
 
-  # Service tokens are created by hand, so their secrets never enter the state.
+  # Service tokens are created by the setup script, so their secrets never enter the state.
   token_names = {
-    test_a      = "tusdineros-test-a"
-    test_b      = "tusdineros-test-b"
-    prod_health = "tusdineros-prod-health"
+    test_a      = "${var.name}-test-a"
+    test_b      = "${var.name}-test-b"
+    prod_health = "${var.name}-prod-health"
   }
   token_ids = {
     for key, name in local.token_names :

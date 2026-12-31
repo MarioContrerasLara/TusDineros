@@ -29,7 +29,7 @@ resource "cloudflare_zero_trust_access_policy" "automated_tests" {
   lifecycle {
     precondition {
       condition     = local.token_ids.test_a != null && local.token_ids.test_b != null
-      error_message = "Create the service tokens tusdineros-test-a and tusdineros-test-b first."
+      error_message = "Create the service tokens ${local.token_names.test_a} and ${local.token_names.test_b} first."
     }
   }
 }
@@ -44,7 +44,7 @@ resource "cloudflare_zero_trust_access_policy" "prod_health" {
   lifecycle {
     precondition {
       condition     = local.token_ids.prod_health != null
-      error_message = "Create the service token tusdineros-prod-health first."
+      error_message = "Create the service token ${local.token_names.prod_health} first."
     }
   }
 }

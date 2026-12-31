@@ -33,7 +33,7 @@ None.
 - [ ] The limits and terms of the chosen provider are recorded with links
 - [ ] The published result contains no personal list of holdings
 
-## Test steps for Mario
+## Test steps for the owner
 
 1. Send the ISINs, without amounts.
 2. Compare three of the prices found with your broker's screen.

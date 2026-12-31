@@ -8,7 +8,7 @@ Git identifies commits and files with a hash. The long-standing format is SHA-1;
 
 ## Decision
 
-Keep this repository in SHA-256, as chosen by Mario.
+Keep this repository in SHA-256, as chosen by the owner.
 
 ## Alternatives
 

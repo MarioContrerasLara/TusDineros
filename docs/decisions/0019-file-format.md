@@ -4,7 +4,7 @@ Status: accepted, 2026-12-30
 
 ## Context
 
-Mario wants every file in the repository to look the same and none to end with an empty line.
+The owner wants every file in the repository to look the same and none to end with an empty line.
 
 ## Decision
 
@@ -12,7 +12,7 @@ Every text file is UTF-8 without a byte order mark, uses LF line endings and sto
 
 ## Alternatives
 
-- **One final newline:** the usual convention, and what most tools write. Mario prefers no empty last line in the editor.
+- **One final newline:** the usual convention, and what most tools write. The owner prefers no empty last line in the editor.
 
 ## Consequences
 

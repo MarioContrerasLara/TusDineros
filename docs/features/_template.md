@@ -28,7 +28,7 @@ New tables or columns, and whether the previous app version still works with the
 
 Unit and end-to-end tests to add or change. See [testing](../plan.md#testing).
 
-## Test steps for Mario
+## Test steps for the owner
 
 1. A short sequence to follow in DEV, then again in UAT
 

@@ -1,4 +1,5 @@
 // Rules for every file: UTF-8 without a byte order mark, LF line endings, no final newline.
+// Rejects email addresses that are not examples, so none is published by accident.
 // Also checks Prettier formatting, because Prettier on its own insists on a final newline.
 // `npm run lint` checks. `npm run format` (--fix) rewrites the files.
 import { execFileSync } from 'node:child_process';
@@ -41,6 +42,14 @@ async function format(file, text) {
   return prettier.format(text, { ...options, filepath: file });
 }
 
+// Files written by tools from third-party packages.
+const emailExempt = new Set(['package-lock.json']);
+const exampleDomain = /^(.+\.)?example\.(com|org|net)$|^users\.noreply\.github\.com$/i;
+const realEmails = (text) =>
+  [...text.matchAll(/[\w.+-]+@((?:[\w-]+\.)+[a-z]{2,})/gi)].filter(
+    ([address, domain]) => !exampleDomain.test(domain) && address !== 'noreply@anthropic.com',
+  );
+
 let failures = 0;
 let fixed = 0;
 function fail(file, problem) {
@@ -54,6 +63,13 @@ for (const file of files) {
     // Guessing the original encoding could corrupt the file, so this is never fixed here.
     fail(file, 'not UTF-8 text');
     continue;
+  }
+
+  const emails = emailExempt.has(file) ? [] : realEmails(text);
+  if (emails.length) {
+    // The address is not printed, because logs are public.
+    const line = text.slice(0, emails[0].index).split('\n').length;
+    fail(file, `line ${line} has an email address; use one at example.com`);
   }
 
   const problems = [];

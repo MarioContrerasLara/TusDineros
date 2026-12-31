@@ -1,6 +1,6 @@
 # 0017. Infrastructure changes from reviewed code only, DNS and email later
 
-Status: accepted, 2026-12-30. Narrows [0009](0009-opentofu-and-wrangler.md) for now.
+Status: accepted, carried out differently since [0020](0020-deploy-from-a-private-repository.md). Was: accepted, 2026-12-30. Narrows [0009](0009-opentofu-and-wrangler.md) for now.
 
 ## Context
 

@@ -3,6 +3,6 @@ import { defineConfig } from 'vitest/config';
 // Separate from vite.config.ts, so tests do not start the Cloudflare runtime.
 export default defineConfig({
   test: {
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', 'tests/**/*.test.ts'],
   },
 });

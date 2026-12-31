@@ -31,7 +31,7 @@ None.
 - [ ] Every transaction type found has an invented example
 - [ ] No value from a real file appears in the repository
 
-## Test steps for Mario
+## Test steps for the owner
 
 1. Export the full history from both platforms and keep the files in a private folder.
 2. Check that the sample files contain nothing you recognise as yours.

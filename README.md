@@ -16,19 +16,27 @@ A private app for tracking investments across brokers: what you own, what it cos
 You need [Node.js](https://nodejs.org) 22.22.2 or newer. No Cloudflare account is needed.
 
 ```bash
-git clone https://github.com/MarioContrerasLara/TusDineros.git
+git clone https://github.com/OWNER/TusDineros.git
 cd TusDineros
 npm ci
 npm run dev
 ```
 
-Open the address it prints. The page should show **Server: OK**.
+Replace `OWNER` with the account that hosts this repository. Open the address it prints. The page should show **Server: OK**.
 
 | Command | What it does |
 |---|---|
 | `npm run check` | Everything a pull request runs: linting, types, tests and build |
 | `npm test` | Tests only |
 | `npm run format` | Fixes formatting, line endings and final newlines |
+
+## Deploy your own
+
+You can run your own copy in your own Cloudflare account. Your settings and secrets stay in a private repository of yours. Follow [deploy your own](docs/deploy.md).
+
+## License
+
+[PolyForm Noncommercial 1.0.0](LICENSE.md): you may use, change and share this for any noncommercial purpose. Commercial use is not allowed.
 
 ## Contributing
 
@@ -40,6 +48,7 @@ Every file is UTF-8 with LF line endings and no final newline. See [decision 001
 
 | Document | Content |
 |---|---|
+| [Deploy your own](docs/deploy.md) | How to run your own copy |
 | [Plan](docs/plan.md) | Scope, architecture, environments, backups and roadmap |
 | [Data model](docs/data-model.md) | Tables, rules and worked examples |
 | [Features](docs/features/README.md) | How features are defined, and their current status |
