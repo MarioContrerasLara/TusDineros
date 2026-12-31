@@ -7,12 +7,14 @@
     "node": ">=22.22.2"
   },
   "scripts": {
+    "predev": "wrangler d1 migrations apply DB --local",
     "dev": "vite",
     "build": "vite build",
     "lint": "node scripts/check-files.mjs && eslint .",
     "format": "node scripts/check-files.mjs --fix",
     "typecheck": "tsc -p tsconfig.web.json && tsc -p tsconfig.server.json && tsc -p tsconfig.node.json",
     "test": "vitest run",
+    "e2e": "playwright test",
     "check": "npm run lint && npm run typecheck && npm test && npm run build"
   },
   "dependencies": {
@@ -22,7 +24,9 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.72.4",
+    "@cloudflare/workers-types": "^5.20261229.1",
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.12",

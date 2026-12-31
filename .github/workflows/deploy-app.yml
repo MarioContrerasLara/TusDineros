@@ -1,0 +1,251 @@
+# Shared workflow: a deployer's private repository calls it to put a pull request or a version on
+# DEV, UAT or PROD. See docs/deploy.md.
+#
+# Two versions meet here. The one pinned by the deployer's workflow (tools/) decides how to deploy.
+# The one chosen at run time (app/) is what gets deployed, and never touches a Cloudflare token.
+name: Deploy the app (shared)
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        type: string
+        required: true
+      what:
+        type: string
+        required: true
+    # Except the account ID, these come from the GitHub environment being deployed to. The caller
+    # must still name each one, or GitHub does not hand it over.
+    secrets:
+      CLOUDFLARE_ACCOUNT_ID:
+        required: true
+      CLOUDFLARE_DEPLOY_TOKEN:
+        required: false
+      ACCESS_CLIENT_ID:
+        required: false
+      ACCESS_CLIENT_SECRET:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.resolve.outputs.sha }}
+      short: ${{ steps.resolve.outputs.short }}
+      version: ${{ steps.resolve.outputs.version }}
+      name: ${{ steps.resolve.outputs.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: tools
+          persist-credentials: false
+      - name: Check what was asked for
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ENVIRONMENT: ${{ inputs.environment }}
+          WHAT: ${{ inputs.what }}
+          SOURCE: ${{ job.workflow_repository }}
+          PRIVATE: ${{ github.repository }}
+        run: tools/scripts/resolve-deployment.sh >> "$GITHUB_OUTPUT"
+
+  # Runs code of the version being deployed, so it has no secrets and no permissions.
+  build:
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: tools
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ needs.resolve.outputs.sha }}
+          path: app
+          persist-credentials: false
+      # No package cache: a build of unreviewed code must not leave anything for later runs.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: app/.nvmrc
+          package-manager-cache: false
+      - run: npm ci && npm run build
+        working-directory: app
+      - run: tools/scripts/bundle.sh app bundle
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bundle
+          path: bundle/
+          retention-days: 1
+
+  # Holds the Cloudflare token. It installs and runs only the pinned version's own code: the built
+  # files and the migrations of the chosen version are just data to it.
+  deploy:
+    needs: [resolve, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ steps.settings.outputs.url }}
+    outputs:
+      url: ${{ steps.settings.outputs.url }}
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      NAME: ${{ needs.resolve.outputs.name }}
+      VERSION: ${{ needs.resolve.outputs.version }}
+      COMMIT: ${{ needs.resolve.outputs.short }}
+      WRANGLER: tools/node_modules/.bin/wrangler
+      WRANGLER_HIDE_BANNER: 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: deploy
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: tools
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: tools/.nvmrc
+          cache: npm
+          cache-dependency-path: tools/package-lock.json
+      - run: npm ci
+        working-directory: tools
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bundle
+          path: bundle
+      - name: Check the secrets of this environment
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
+          ID: ${{ secrets.ACCESS_CLIENT_ID }}
+          SECRET: ${{ secrets.ACCESS_CLIENT_SECRET }}
+        run: |
+          [[ -n $TOKEN && -n $ID && -n $SECRET ]] ||
+            { echo "STOP: this environment lacks secrets. Run the setup script (docs/deploy.md)."; exit 1; }
+      - name: Read the settings
+        id: settings
+        run: |
+          project=$(jq -r '.name' deploy/config.json)
+          domain=$(jq -r --arg e "$NAME" '.domains[$e]' deploy/config.json)
+          echo "database=$project-$NAME" >> "$GITHUB_OUTPUT"
+          echo "domain=$domain" >> "$GITHUB_OUTPUT"
+          echo "url=https://$domain" >> "$GITHUB_OUTPUT"
+      - name: Write the Cloudflare configuration
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
+          DATABASE: ${{ steps.settings.outputs.database }}
+        run: |
+          id=$("$WRANGLER" d1 list --json |
+            jq -r --arg n "$DATABASE" '[.[] | select(.name == $n)] | if length == 1 then .[0].uuid else empty end')
+          [[ -n $id ]] || { echo "STOP: there is no database called $DATABASE. Run Plan and Apply first."; exit 1; }
+          node tools/scripts/deploy-config.mjs --config deploy/config.json --environment "$NAME" \
+            --version "$VERSION" --commit "$COMMIT" --database-id "$id" \
+            --bundle bundle --output run/wrangler.json
+      - name: Check that Access protects the address
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
+          DOMAIN: ${{ steps.settings.outputs.domain }}
+        run: |
+          addresses=("$DOMAIN")
+          [[ $NAME != prod ]] || addresses+=("$DOMAIN/api/smoke")
+          tools/scripts/check-access.sh "${addresses[@]}"
+      - name: Empty the DEV database if an abandoned branch changed it
+        if: needs.resolve.outputs.name == 'dev'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
+        run: node tools/scripts/dev-database.mjs prepare --config run/wrangler.json --remote
+      - name: Note the restore point
+        if: needs.resolve.outputs.name == 'prod'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
+        run: |
+          bookmark=$("$WRANGLER" d1 time-travel info DB --config run/wrangler.json --json | jq -r .bookmark)
+          [[ -n $bookmark && $bookmark != null ]] || { echo "STOP: no restore point"; exit 1; }
+          echo "Database restore point before $VERSION: \`$bookmark\`" >> "$GITHUB_STEP_SUMMARY"
+      - name: Migrate the database
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
+          CI: 'true'
+        run: '"$WRANGLER" d1 migrations apply DB --config run/wrangler.json --remote'
+      - name: Remember the DEV migrations
+        if: needs.resolve.outputs.name == 'dev'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
+        run: node tools/scripts/dev-database.mjs record --config run/wrangler.json --remote
+      - name: Publish
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
+        run: '"$WRANGLER" deploy --config run/wrangler.json'
+      - name: Smoke test
+        env:
+          ENVIRONMENT: ${{ needs.resolve.outputs.name }}
+          ACCESS_CLIENT_ID: ${{ secrets.ACCESS_CLIENT_ID }}
+          ACCESS_CLIENT_SECRET: ${{ secrets.ACCESS_CLIENT_SECRET }}
+          URL: ${{ steps.settings.outputs.url }}
+        run: tools/scripts/check-deployment.sh "$URL"
+
+  # The pull request's own tests, against the real DEV. They receive the DEV test token.
+  test:
+    needs: [resolve, deploy]
+    if: needs.resolve.outputs.name == 'dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: DEV
+    permissions: {}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ needs.resolve.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+        env:
+          E2E_BASE_URL: ${{ needs.deploy.outputs.url }}
+          E2E_ENVIRONMENT: DEV
+          E2E_VERSION: ${{ needs.resolve.outputs.version }}
+          ACCESS_CLIENT_ID: ${{ secrets.ACCESS_CLIENT_ID }}
+          ACCESS_CLIENT_SECRET: ${{ secrets.ACCESS_CLIENT_SECRET }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: dev-failure
+          path: test-results/
+          retention-days: 7
+
+  # Lets PROD take this commit. Only a job that runs none of the app's code may write this.
+  mark:
+    needs: [resolve, deploy]
+    if: needs.resolve.outputs.name == 'uat'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Mark the commit as passed on UAT
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.resolve.outputs.sha }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/uat-passed/$SHA" >/dev/null 2>&1 ||
+            gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" \
+              -f ref="refs/tags/uat-passed/$SHA" -f sha="$GITHUB_SHA" >/dev/null

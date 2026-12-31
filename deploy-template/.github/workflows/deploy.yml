@@ -1,0 +1,38 @@
+# DEV takes a pull request number or a version. UAT and PROD take a version.
+name: Deploy
+run-name: Deploy ${{ inputs.what }} to ${{ inputs.environment }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Where
+        type: choice
+        options: [DEV, UAT, PROD]
+        required: true
+      what:
+        description: A version such as v1.0.0, or for DEV a pull request number
+        type: string
+        required: true
+
+# Writing lets a UAT run mark the version as ready for PROD.
+permissions:
+  contents: write
+
+# Two runs for one environment never overlap.
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    uses: OWNER/TusDineros/.github/workflows/deploy-app.yml@VERSION
+    with:
+      environment: ${{ inputs.environment }}
+      what: ${{ inputs.what }}
+    # Apart from the account ID these look empty here. GitHub takes them from the chosen environment.
+    secrets:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_DEPLOY_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
+      ACCESS_CLIENT_ID: ${{ secrets.ACCESS_CLIENT_ID }}
+      ACCESS_CLIENT_SECRET: ${{ secrets.ACCESS_CLIENT_SECRET }}

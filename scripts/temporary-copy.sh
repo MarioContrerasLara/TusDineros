@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Starts a throwaway copy of the app, put together the way a deployment is, with an empty local
+# database. Used by the end-to-end tests of every pull request. Nothing in Cloudflare is contacted.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+port=${1:-8787}
+run=.wrangler/temporary-copy
+rm -rf "$run"
+mkdir -p "$run"
+
+npm run build
+scripts/bundle.sh . "$run/bundle"
+echo '{"name": "temporary-copy"}' > "$run/config.json"
+node scripts/deploy-config.mjs --config "$run/config.json" --environment local \
+  --version 'temporary copy' --commit '' --database-id temporary \
+  --bundle "$run/bundle" --output "$run/run/wrangler.json"
+
+CI=1 npx wrangler d1 migrations apply DB --local --config "$run/run/wrangler.json" \
+  --persist-to "$run/state"
+exec npx wrangler dev --config "$run/run/wrangler.json" --persist-to "$run/state" \
+  --ip 127.0.0.1 --port "$port"

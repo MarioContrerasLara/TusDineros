@@ -14,29 +14,50 @@ const script = resolve('scripts/bootstrap-cloudflare.sh');
 const account = 'a'.repeat(32);
 const bootstrapToken = 'invented-bootstrap-token';
 
-// The imitation of "gh": secrets become files in $GHDIR.
+// The imitation of "gh": secrets become files in $GHDIR, and those of an environment in
+// $ENVDIR/NAME, which exists once the environment does.
 const gh = `#!/usr/bin/env bash
+env=""
+previous=""
+for argument in "$@"; do
+  [[ $previous == --env ]] && env=$argument
+  previous=$argument
+done
+secrets=\${env:+$ENVDIR/$env}
+secrets=\${secrets:-$GHDIR}
 case "$1 $2" in
   "auth status") exit 0 ;;
   "repo view") echo "someone/deploy \${REPO_VISIBILITY:-PRIVATE}" ;;
-  "secret list") ls "$GHDIR" ;;
-  "secret set") cat > "$GHDIR/$3" ;;
+  "secret list") ls "$secrets" ;;
+  "secret set") cat > "$secrets/$3" ;;
+  "api -X") mkdir -p "$ENVDIR/\${4##*/}" ;;
+  "api repos/"*) test -d "$ENVDIR/\${2##*/}" ;;
   *) exit 1 ;;
 esac
 `;
 
 type Named = { id: string; name: string };
+type Policy = { resources: Record<string, string>; permission_groups: { id: string }[] };
 let cloudflare: {
   r2Enabled: boolean;
   buckets: { name: string; jurisdiction: string }[];
   tokens: Named[];
   services: Named[];
   requests: string[];
+  policies: Record<string, Policy[]>;
 };
 let server: Server;
 let dir: string;
 
-function answer(method: string, path: string, body: { name: string }, jurisdiction: string) {
+function answer(
+  method: string,
+  path: string,
+  body: { name: string; policies: Policy[] },
+  jurisdiction: string,
+) {
+  if (path.startsWith('/zones?name=')) {
+    return path.startsWith('/zones?name=example.com&') ? [{ id: 'zone-1' }] : [];
+  }
   if (path === '/tokens/verify') return { id: 'bootstrap' };
   if (path === '/r2/buckets') {
     if (!cloudflare.r2Enabled) return undefined;
@@ -53,12 +74,16 @@ function answer(method: string, path: string, body: { name: string }, jurisdicti
       'Access: Organizations, Identity Providers, and Groups Read',
       'Access: Organizations, Identity Providers, and Groups Write',
       'Access: Service Tokens Read',
+      'Workers Scripts Write',
     ];
     const groups = names.map((name) => ({
       id: name,
       name,
       scopes: ['com.cloudflare.api.account'],
     }));
+    for (const name of ['Workers Routes Write', 'Zone Read']) {
+      groups.push({ id: name, name, scopes: ['com.cloudflare.api.account.zone'] });
+    }
     const bucket = 'Workers R2 Storage Bucket Item Write';
     return [...groups, { id: bucket, name: bucket, scopes: ['com.cloudflare.edge.r2.bucket'] }];
   }
@@ -66,9 +91,14 @@ function answer(method: string, path: string, body: { name: string }, jurisdicti
     if (method === 'GET') return cloudflare.tokens;
     const token = { id: `id-${body.name}`, name: body.name };
     cloudflare.tokens.push(token);
+    cloudflare.policies[body.name] = body.policies;
     return { ...token, value: `secret-value-${body.name}` };
   }
   if (path.startsWith('/tokens/')) return method === 'PUT' ? 'secret-value-new' : {};
+  if (path.startsWith('/access/service_tokens/') && path.endsWith('/rotate')) {
+    const name = path.split('/')[3]!.replace('id-', '');
+    return { client_id: `${name}.access`, client_secret: `renewed-secret-of-${name}` };
+  }
   if (path === '/access/service_tokens') {
     if (method === 'GET') return cloudflare.services;
     const service = { id: `id-${body.name}`, name: body.name };
@@ -83,12 +113,22 @@ function answer(method: string, path: string, body: { name: string }, jurisdicti
 }
 
 beforeEach(async () => {
-  cloudflare = { r2Enabled: true, buckets: [], tokens: [], services: [], requests: [] };
+  cloudflare = {
+    r2Enabled: true,
+    buckets: [],
+    tokens: [],
+    services: [],
+    requests: [],
+    policies: {},
+  };
   server = createServer((request, response) => {
     let data = '';
     request.on('data', (chunk) => (data += chunk));
     request.on('end', () => {
-      const path = new URL(request.url!, 'http://localhost').pathname.split(account)[1] ?? '';
+      const url = new URL(request.url!, 'http://localhost');
+      const path = url.pathname.startsWith('/accounts/')
+        ? (url.pathname.split(account)[1] ?? '')
+        : url.pathname + url.search;
       cloudflare.requests.push(`${request.method} ${path}`);
       const authorized = request.headers.authorization === `Bearer ${bootstrapToken}`;
       const jurisdiction = String(request.headers['cf-r2-jurisdiction']);
@@ -101,15 +141,21 @@ beforeEach(async () => {
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
 
   dir = mkdtempSync(join(tmpdir(), 'setup-'));
-  for (const folder of ['bin', 'secrets', 'deploy']) mkdirSync(join(dir, folder));
+  for (const folder of ['bin', 'secrets', 'environments', 'deploy']) mkdirSync(join(dir, folder));
   writeFileSync(join(dir, 'bin', 'gh'), gh, { mode: 0o755 });
-  configure({ name: 'example-app', jurisdiction: 'eu' });
+  configure({ name: 'example-app', jurisdiction: 'eu', domains });
 });
 
 afterEach(() => {
   server.close();
   rmSync(dir, { recursive: true, force: true });
 });
+
+const domains = {
+  dev: 'app-dev.example.com',
+  uat: 'app-uat.example.com',
+  prod: 'app.example.com',
+};
 
 function configure(config: object) {
   writeFileSync(join(dir, 'deploy', 'config.json'), JSON.stringify(config));
@@ -125,6 +171,7 @@ function setup(env: Record<string, string> = {}) {
           PATH: `${join(dir, 'bin')}:${process.env.PATH}`,
           HOME: dir,
           GHDIR: join(dir, 'secrets'),
+          ENVDIR: join(dir, 'environments'),
           CF_API: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
           BOOTSTRAP_TOKEN: bootstrapToken,
           CLOUDFLARE_ACCOUNT_ID: account,
@@ -141,6 +188,8 @@ function setup(env: Record<string, string> = {}) {
 
 const secrets = () => readdirSync(join(dir, 'secrets')).sort();
 const secret = (name: string) => readFileSync(join(dir, 'secrets', name), 'utf8');
+const environmentSecret = (environment: string, name: string) =>
+  readFileSync(join(dir, 'environments', environment, name), 'utf8');
 const privateFile = () => join(dir, '.config', 'example-app', 'keep-in-password-manager.txt');
 
 test('creates what a deployment needs, without showing any secret', async () => {
@@ -160,7 +209,26 @@ test('creates what a deployment needs, without showing any secret', async () => 
     'example-app-plan',
     'example-app-apply',
     'example-app-state',
+    'example-app-deploy',
   ]);
+  for (const [environment, service] of [
+    ['DEV', 'example-app-test-a'],
+    ['UAT', 'example-app-test-b'],
+    ['PROD', 'example-app-prod-health'],
+  ] as const) {
+    expect(environmentSecret(environment, 'CLOUDFLARE_DEPLOY_TOKEN')).toBe(
+      'secret-value-example-app-deploy',
+    );
+    expect(environmentSecret(environment, 'ACCESS_CLIENT_ID')).toBe(`${service}.access`);
+    expect(environmentSecret(environment, 'ACCESS_CLIENT_SECRET')).toBe(`secret-of-${service}`);
+  }
+  const [onAccount, onZone] = cloudflare.policies['example-app-deploy']!;
+  expect(onAccount!.permission_groups.map((group) => group.id)).toEqual([
+    'Workers Scripts Write',
+    'D1 Write',
+    'Access: Apps and Policies Read',
+  ]);
+  expect(onZone!.resources).toEqual({ 'com.cloudflare.api.account.zone.zone-1': '*' });
   expect(cloudflare.services).toHaveLength(3);
   expect(secret('R2_SECRET_ACCESS_KEY')).toBe(
     createHash('sha256').update('secret-value-example-app-state').digest('hex'),
@@ -182,6 +250,38 @@ test('changes nothing when run again', async () => {
   expect(code, output).toBe(0);
   expect(secrets().map(secret)).toEqual(before);
   expect(cloudflare.requests.filter((request) => !request.startsWith('GET'))).toEqual([]);
+}, 30_000);
+
+test('renews only the test secrets it no longer has', async () => {
+  for (const name of ['test-a', 'test-b', 'prod-health']) {
+    cloudflare.services.push({ id: `id-example-app-${name}`, name: `example-app-${name}` });
+  }
+  mkdirSync(join(dir, '.config', 'example-app'), { recursive: true });
+  writeFileSync(privateFile(), 'example-app-test-a_id=kept-id\nexample-app-test-a_secret=kept\n');
+
+  const { code, output } = await setup();
+
+  expect(code, output).toBe(0);
+  expect(environmentSecret('DEV', 'ACCESS_CLIENT_SECRET')).toBe('kept');
+  expect(environmentSecret('UAT', 'ACCESS_CLIENT_SECRET')).toBe(
+    'renewed-secret-of-example-app-test-b',
+  );
+  expect(cloudflare.requests.filter((request) => request.endsWith('/rotate'))).toHaveLength(2);
+  expect(output).not.toContain('renewed-secret');
+}, 30_000);
+
+test('names a domain that is in no zone of the account', async () => {
+  configure({
+    name: 'example-app',
+    jurisdiction: 'eu',
+    domains: { ...domains, prod: 'app.example.org' },
+  });
+
+  const { code, output } = await setup();
+
+  expect(code).not.toBe(0);
+  expect(output).toContain('holds app.example.org');
+  expect(secrets()).toEqual([]);
 }, 30_000);
 
 test('refuses a public repository', async () => {

@@ -4,9 +4,22 @@
   "main": "src/server/index.ts",
   "compatibility_date": "2026-12-17",
   "send_metrics": false,
+  // Only a deployment's own addresses, which Cloudflare Access protects.
+  "workers_dev": false,
+  "preview_urls": false,
   // One Worker serves the React app and the API.
   "assets": {
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"],
   },
+  // These are the local values. A deployment writes its own: see scripts/deploy-config.mjs.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "local",
+      "database_id": "local",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "vars": { "APP_ENV": "local", "APP_VERSION": "development", "APP_COMMIT": "" },
 }
