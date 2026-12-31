@@ -25,7 +25,7 @@ Research produces documents, not app functions, so it has no version of its own.
 | [0.1 Project skeleton and pull request checks](0.1-project-skeleton.md) | none | Released |
 | [0.2 Infrastructure with OpenTofu](0.2-infrastructure.md) | 0.1 | Released |
 | [0.3 A public repository anyone can deploy](0.3-deploy-your-own.md) | 0.2 | Released |
-| [0.4 Delivery to DEV, UAT and PROD](0.4-delivery.md) | 0.3 | Draft |
+| [0.4 Delivery to DEV, UAT and PROD](0.4-delivery.md) | 0.3 | Building |
 | [0.5 Login and user identity](0.5-login.md) | 0.4 | Draft |
 
 ## Phase 2: Transactions

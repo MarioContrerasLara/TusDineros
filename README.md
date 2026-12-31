@@ -2,7 +2,7 @@
 
 A private app for tracking investments across brokers: what you own, what it cost, what it is worth, and how it compares with the market. Personal finance tracking will follow.
 
-**Status:** early development. The app is an empty skeleton with automatic checks.
+**Status:** early development. The app only shows that it works, and can be deployed to DEV, UAT and PROD.
 
 ## Principles
 
@@ -22,12 +22,13 @@ npm ci
 npm run dev
 ```
 
-Replace `OWNER` with the account that hosts this repository. Open the address it prints. The page should show **Server: OK**.
+Replace `OWNER` with the account that hosts this repository. Open the address it prints. The page should show **Server: OK** and **Database: OK**.
 
 | Command | What it does |
 |---|---|
 | `npm run check` | Everything a pull request runs: linting, types, tests and build |
 | `npm test` | Tests only |
+| `npm run e2e` | Browser tests against a temporary copy. Run `npx playwright install chromium` once first. |
 | `npm run format` | Fixes formatting, line endings and final newlines |
 
 ## Deploy your own

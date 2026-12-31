@@ -1,6 +1,6 @@
 # Deploy your own
 
-This creates your own databases and login rules in your own Cloudflare account. The app itself is not deployed yet; that arrives with [0.4](features/0.4-delivery.md).
+This creates your own databases and login rules in your own Cloudflare account, and deploys the app to three addresses: DEV to try pull requests, UAT to try versions, and PROD to use.
 
 You keep two repositories: this public one, which you do not change, and a private one with your settings and secrets.
 
@@ -50,6 +50,9 @@ In Cloudflare: Manage Account → Account API Tokens → Create Token → Custom
 - Access: Organizations, Identity Providers, and Groups
 - Access: Service Tokens
 - Workers R2 Storage
+- Workers Scripts
+
+In the same token, add your domain under zone permissions, with **Read** on Zone and **Edit** on Workers Routes.
 
 ## 4. Run the setup script
 
@@ -57,9 +60,11 @@ In Cloudflare: Manage Account → Account API Tokens → Create Token → Custom
 TusDineros/scripts/bootstrap-cloudflare.sh TusDineros-deploy
 ```
 
-It asks for the token (hidden) and your account ID. It then creates the state bucket, three API tokens and three test tokens, and saves what the workflows need as secrets of your private repository. No secret is shown. At the end it offers to revoke the bootstrap token: accept.
+It asks for the token (hidden) and your account ID. It then creates the state bucket, four API tokens and three test tokens, and saves what the workflows need as secrets of your private repository and of its `DEV`, `UAT` and `PROD` environments. No secret is shown. At the end it offers to revoke the bootstrap token: accept.
 
-Running it again only creates what is missing.
+Running it again only creates what is missing. If it no longer has the secret of a test token, it renews it, and the old secret stops working.
+
+GitHub describes environments in private repositories as a paid feature, although they work on the free plan.
 
 ## 5. Keep your copy
 
@@ -73,6 +78,36 @@ Move the contents of `~/.config/<name>/keep-in-password-manager.txt` to your pas
 
 A saved plan expires after one day.
 
+## 7. Deploy the app
+
+In your private repository: Actions → **Deploy** → Run workflow. Choose the environment, and type the version, such as `v0.4.0`.
+
+1. Deploy the version to `UAT`, and check it at your UAT address.
+2. Deploy the same version to `PROD`. It is refused unless it passed on UAT.
+
+The page shows the environment and version that are running. A new address can take a few minutes the first time.
+
+To try a pull request, choose `DEV` and type its number instead of a version. Its checks must have passed. Its own tests then run against DEV with the DEV test token, so **read a pull request before deploying it**. Pull requests from forks are refused. DEV keeps its data, unless it holds a database change that the new deployment does not have; then it is emptied.
+
+## Returning to the previous version
+
+Deploy the previous version to `PROD`, in the same way. It has already passed on UAT.
+
+This returns the code, not the database: changes to its structure stay, and versions are written so that the previous one still works with them. If data itself was damaged, restore the database to the point noted in the summary of the PROD run. **Everything entered since then is lost.**
+
+```bash
+npx wrangler login
+npx wrangler d1 time-travel restore NAME-prod --bookmark=BOOKMARK
+```
+
+Replace `NAME` with the `name` in your `config.json`. Cloudflare keeps restore points for 7 days on the free plan.
+
 ## Upgrading
 
-Change the version after `@` in both workflow files, then run **Plan**, read it and **Apply**. Read the release notes first.
+Change the version after `@` in the three workflow files. If infrastructure changed, run **Plan**, read it and **Apply**. Then **Deploy**. Read the release notes first.
+
+Coming from a version before `v0.4.0`: copy `deploy-template/.github/workflows/deploy.yml` into your private repository, replacing `OWNER/TusDineros` and `VERSION` as in step 1, then do steps 3 and 4 again with a new bootstrap token.
+
+## Once a year
+
+The three test tokens expire after a year, and deployments then fail their smoke test. Refresh them in Zero Trust → Access → Service credentials before that. Their secrets stay the same.
