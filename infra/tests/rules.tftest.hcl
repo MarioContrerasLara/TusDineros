@@ -31,8 +31,12 @@ variables {
     uat  = "uat.example.com"
     prod = "money.example.com"
   }
-  account_id       = "test-account"
-  invited_emails   = [" First@example.com ", "second@example.com"]
+  account_id = "test-account"
+  invited_emails = {
+    dev  = [" Developer@example.com ", "second@example.com"]
+    uat  = ["tester@example.com"]
+    prod = ["owner@example.com"]
+  }
   state_passphrase = "test-only-passphrase-not-used-anywhere"
 }
 
@@ -69,6 +73,35 @@ run "environments_and_access" {
   }
 }
 
+run "each_environment_admits_its_own_users" {
+  # Applied to the imitation, so the policy identifiers exist. The databases are left out,
+  # because they are protected against deletion and the test could not clean them up.
+  command = apply
+  plan_options {
+    target = [cloudflare_zero_trust_access_application.app]
+  }
+
+  assert {
+    condition = alltrue([
+      for environment, app in cloudflare_zero_trust_access_application.app :
+      app.policies[0].id == cloudflare_zero_trust_access_policy.invited_users[environment].id
+    ])
+    error_message = "Each address must use the invited list of its own environment."
+  }
+  assert {
+    condition = nonsensitive(toset([
+      for rule in cloudflare_zero_trust_access_policy.invited_users["dev"].include : rule.email.email
+    ])) == toset(["developer@example.com", "second@example.com"])
+    error_message = "DEV must admit the DEV list, in lowercase and without spaces."
+  }
+  assert {
+    condition = nonsensitive(toset([
+      for rule in cloudflare_zero_trust_access_policy.invited_users["prod"].include : rule.email.email
+    ])) == toset(["owner@example.com"])
+    error_message = "PROD must admit only the PROD list."
+  }
+}
+
 run "bad_name_is_refused" {
   command = plan
   variables {
@@ -101,10 +134,10 @@ run "repeated_address_is_refused" {
   expect_failures = [var.domains]
 }
 
-run "nobody_invited_is_refused" {
+run "environment_without_invited_users_is_refused" {
   command = plan
   variables {
-    invited_emails = []
+    invited_emails = { dev = ["developer@example.com"], uat = ["tester@example.com"], prod = [] }
   }
   expect_failures = [var.invited_emails]
 }

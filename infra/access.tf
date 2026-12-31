@@ -9,12 +9,21 @@ resource "cloudflare_zero_trust_access_identity_provider" "email_code" {
   config     = {}
 }
 
+# Each environment has its own list, so being invited to one does not open another.
 resource "cloudflare_zero_trust_access_policy" "invited_users" {
+  for_each = local.environments
+
   account_id       = var.account_id
-  name             = "TusDineros invited users"
+  name             = "TusDineros ${upper(each.key)} invited users"
   decision         = "allow"
   session_duration = local.session_duration
-  include          = [for email in local.invited_emails : { email = { email = email } }]
+  include          = [for email in local.invited_emails[each.key] : { email = { email = email } }]
+}
+
+# The single list there was before v0.4.1 becomes the one for PROD.
+moved {
+  from = cloudflare_zero_trust_access_policy.invited_users
+  to   = cloudflare_zero_trust_access_policy.invited_users["prod"]
 }
 
 resource "cloudflare_zero_trust_access_policy" "automated_tests" {
@@ -62,7 +71,7 @@ resource "cloudflare_zero_trust_access_application" "app" {
   auto_redirect_to_identity = true
 
   policies = concat(
-    [{ id = cloudflare_zero_trust_access_policy.invited_users.id, precedence = 1 }],
+    [{ id = cloudflare_zero_trust_access_policy.invited_users[each.key].id, precedence = 1 }],
     each.value.automated_tests ? [{ id = cloudflare_zero_trust_access_policy.automated_tests.id, precedence = 2 }] : [],
   )
 }

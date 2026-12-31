@@ -36,7 +36,9 @@ sed -i "s#OWNER/TusDineros#$SOURCE#; s#@VERSION#@$VERSION#" TusDineros-deploy/.g
 | `name` | Start of every resource name. Lowercase letters, digits and hyphens. |
 | `jurisdiction` | Where the data is kept: `eu`, `fedramp` or `default`. It cannot be changed later. |
 | `domains` | One address each for `dev`, `uat` and `prod`, on your domain |
-| `invited_emails` | Who may log in |
+| `invited_emails` | Who may log in, with one list each for `dev`, `uat` and `prod`. Each address must receive email, because the login code is sent to it. |
+
+Use different addresses for each environment. An address that is on two lists is let into both after logging in once. If your mail provider supports it, `you+dev@example.com` reaches the same mailbox as `you@example.com`, and Cloudflare treats it as a different person.
 
 Then commit and push everything to the default branch of your private repository. It must never contain a token or password.
 
@@ -85,6 +87,8 @@ In your private repository: Actions → **Deploy** → Run workflow. Choose the 
 1. Deploy the version to `UAT`, and check it at your UAT address.
 2. Deploy the same version to `PROD`. It is refused unless it passed on UAT.
 
+A browser stays logged in as one person across the three addresses, for 24 hours by default. To use environments with different addresses side by side, use a private window or a separate browser profile for each.
+
 The page shows the environment and version that are running. A new address can take a few minutes the first time.
 
 To try a pull request, choose `DEV` and type its number instead of a version. Its checks must have passed. Its own tests then run against DEV with the DEV test token, so **read a pull request before deploying it**. Pull requests from forks are refused. DEV keeps its data, unless it holds a database change that the new deployment does not have; then it is emptied.
@@ -105,6 +109,8 @@ Replace `NAME` with the `name` in your `config.json`. Cloudflare keeps restore p
 ## Upgrading
 
 Change the version after `@` in the three workflow files. If infrastructure changed, run **Plan**, read it and **Apply**. Then **Deploy**. Read the release notes first.
+
+Coming from a version before `v0.4.1`: before you run **Plan**, change `invited_emails` in your `config.json` to one list per environment, as in step 2. After **Apply**, whoever you removed from an environment stays logged in there for up to 7 days; to end that now, go to Zero Trust → Access → Applications → the application → **Revoke existing tokens**.
 
 Coming from a version before `v0.4.0`: copy `deploy-template/.github/workflows/deploy.yml` into your private repository, replacing `OWNER/TusDineros` and `VERSION` as in step 1, then do steps 3 and 4 again with a new bootstrap token.
 

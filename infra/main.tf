@@ -8,7 +8,11 @@ locals {
   # How long a login lasts before a new emailed code is needed: 7 days.
   session_duration = "168h"
 
-  invited_emails = [for email in var.invited_emails : lower(trimspace(email))]
+  # Kept apart from environments: sensitive values cannot be used to repeat resources.
+  invited_emails = {
+    for environment, emails in var.invited_emails :
+    environment => [for email in emails : lower(trimspace(email))]
+  }
 
   # Service tokens are created by the setup script, so their secrets never enter the state.
   token_names = {
