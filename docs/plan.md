@@ -22,6 +22,7 @@ Status: early development. Each feature is built only after the owner approves i
 | Budget | Strictly free, apart from the domain |
 | Environments | DEV, UAT, PROD, each deployed by hand |
 | Infrastructure | OpenTofu from the start, Wrangler for the app |
+| Languages | [Spanish and English](decisions/0026-two-languages-and-own-components.md), chosen by the user |
 | Working method | Claude builds, the owner directs; architecture decided together |
 | Parallel work | [Up to three features at once](decisions/0025-parallel-work-in-number-order.md), merged in number order |
 
@@ -33,7 +34,7 @@ Status: early development. Each feature is built only after the owner approves i
 - **Login:** Cloudflare Access. The app also verifies the Access token and filters every query by owner. Public `workers.dev` and preview addresses are disabled so nobody can bypass Access.
 - **Encryption:** names, notes and account identifiers are encrypted with a key held outside the database. Amounts, dates and assets stay readable. This protects a leaked copy; it does not hide data from the operator.
 - **Prices:** fetched once a day, stored and shared by all users. Manual prices always work as a fallback.
-- **Proposed libraries:** Vite, Hono (API), Drizzle (database), Zod (validation), Tailwind with shadcn/ui, Recharts, Vitest and Playwright (tests).
+- **Proposed libraries:** Vite, Hono (API), Drizzle (database), Zod (validation), Tailwind, Recharts, Vitest and Playwright (tests).
 
 ```
 src/domain    financial rules, no Cloudflare code
@@ -102,7 +103,8 @@ Real data is never used or copied. One generator combines:
 - **Invented import files** in each broker's structure, including duplicates, missing columns and malformed rows.
 
 Rules:
-- DEV can be reset at any time with a new seed. UAT keeps its data between releases so migrations run against existing data; it is reset only on request.
+- DEV and UAT are filled with one fixed seed during each deployment, which adds only what is missing. UAT keeps its data between releases so migrations run against existing data. Both are reset only on request. Automated tests try many other seeds.
+- One complete fill writes at most 20,000 rows, because the free plan allows 100,000 per day for all environments together.
 - Automated tests also check general rules on random data, such as "units never go negative" and "a traspaso never changes total cost".
 - A few well-known public assets check the real price source; everything else uses invented prices and spends no quota.
 - The generator refuses to run against PROD.
@@ -200,7 +202,6 @@ Pull requests are squashed into one commit, so one feature creates one version. 
 2. **MyInvestor export format:** guides disagree on CSV or Excel.
 3. **OpenTofu state** can contain secrets. It is encrypted and kept in a private Cloudflare R2 bucket ([decision 0018](decisions/0018-state-in-r2.md)).
 4. **Backblaze details** to confirm at sign-up: no card needed, current free allowance, and whether the upload key can be stopped from deleting old backups.
-5. **Interface language.** Default: English, with texts kept in translation files so Spanish can follow.
 
 **Needed from the owner for phase 0:** the ISINs held, and one export each from Trade Republic and MyInvestor. Keep them outside the repository. Test files will be invented, using only the same structure.
 
