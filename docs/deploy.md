@@ -89,7 +89,7 @@ In your private repository: Actions → **Deploy** → Run workflow. Choose the 
 
 A browser stays logged in as one person across the three addresses, for 24 hours by default. To use environments with different addresses side by side, use a private window or a separate browser profile for each.
 
-The page shows the environment and version that are running, and who is signed in. **Log out** ends the login on all three addresses, which is how you change from one person to another. A new address can take a few minutes the first time.
+**Settings** shows the environment and version that are running, and who is signed in. **Log out** ends the login on all three addresses, which is how you change from one person to another. A new address can take a few minutes the first time.
 
 To try a pull request, choose `DEV` and type its number instead of a version. Its checks must have passed. Its own tests then run against DEV with the DEV test token, so **read a pull request before deploying it**. Pull requests from forks are refused. DEV keeps its data, unless it holds a database change that the new deployment does not have; then it is emptied and filled again.
 

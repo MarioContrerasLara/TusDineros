@@ -7,10 +7,13 @@ const user = deployed
   ? (process.env.ACCESS_CLIENT_ID ?? '').toLowerCase()
   : 'pretend-a@example.com';
 
-test('the app shows who is signed in, and a way to log out', async ({ page }) => {
-  await page.goto('/');
+test.use({ locale: 'en-GB' });
 
-  await expect(page.getByText(`Signed in as ${user}`)).toBeVisible();
+test('Settings shows who is signed in, and a way to log out', async ({ page }) => {
+  await page.goto('/settings');
+
+  await expect(page.getByRole('heading', { name: 'Signed in as' })).toBeVisible();
+  await expect(page.getByText(user)).toBeVisible();
   const logout = page.getByRole('link', { name: 'Log out' });
   await expect(logout).toHaveAttribute('href', '/cdn-cgi/access/logout');
 });

@@ -1,0 +1,9 @@
+# Cloudflare can add its own analytics script to every page it serves. "no-transform" forbids that, so
+# the app loads nothing from other sites. The rest is what Cloudflare sends by default.
+/*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+# It also turns off compression, so the large files keep the default.
+/assets/*
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate

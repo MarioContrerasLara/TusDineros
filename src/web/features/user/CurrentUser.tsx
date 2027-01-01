@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
+import { useTexts } from '../../language/LanguageProvider';
+import { Loading } from '../../ui/Loading';
+import { Section } from '../../ui/Section';
+import { userTexts } from './texts';
 
 type State = 'checking' | 'unknown' | { login: string };
 
 async function whoAmI(): Promise<State> {
   try {
-    const response = await fetch('/api/me');
+    const response = await fetch('/api/me', { signal: AbortSignal.timeout(10_000) });
     if (!response.ok) return 'unknown';
     const { login } = (await response.json()) as { login?: unknown };
     return typeof login === 'string' ? { login } : 'unknown';
@@ -15,18 +19,30 @@ async function whoAmI(): Promise<State> {
 }
 
 export function CurrentUser() {
+  const t = useTexts(userTexts);
   const [state, setState] = useState<State>('checking');
 
   useEffect(() => {
     void whoAmI().then(setState);
   }, []);
 
-  if (state === 'checking') return null;
-  if (state === 'unknown') return <p>Not signed in. Reload the page to sign in.</p>;
+  if (state === 'unknown') {
+    return (
+      <Section title={t.notSignedIn}>
+        <p>{t.signInAgain}</p>
+      </Section>
+    );
+  }
   return (
-    <p>
-      Signed in as {state.login}. {/* Handled by Cloudflare Access. It ends the login. */}
-      <a href="/cdn-cgi/access/logout">Log out</a>
-    </p>
+    <Section title={t.signedInAs}>
+      {state === 'checking' ? (
+        <Loading />
+      ) : (
+        <p className="wrap-anywhere">
+          {state.login} · {/* Handled by Cloudflare Access. It ends the login. */}
+          <a href="/cdn-cgi/access/logout">{t.logOut}</a>
+        </p>
+      )}
+    </Section>
   );
 }

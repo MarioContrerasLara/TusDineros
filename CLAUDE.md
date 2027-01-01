@@ -17,7 +17,10 @@ Rules for every Claude session and helper in this repository. The reasons are in
 | What | Where |
 |---|---|
 | API of a feature | `src/server/features/NAME/` |
-| Screens of a feature | `src/web/features/NAME/` |
+| Screens of a feature | `src/web/features/NAME/`, and one line in the lists of `src/web/App.tsx` |
+| Texts of a feature, in English and Spanish | `texts.ts` next to its screens, never inside a screen |
+| Buttons, fields, tables and other shared components, and the texts they share | `src/web/ui/`. Look at the Building blocks page before making a new one |
+| Amounts, percentages and dates on a screen | `useFormat()` from `src/web/language/format.ts` |
 | Browser tests of a feature | `e2e/NAME.spec.ts` |
 | Financial rules and calculations | `src/domain/`, without Cloudflare, server or interface code |
 | Database changes | the next number in `migrations/` |
