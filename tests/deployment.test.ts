@@ -180,7 +180,7 @@ describe('what may be deployed', () => {
     answer(checksPath, checks(['checks', 'success'], ['e2e', 'success'], ['title', 'success']));
   });
 
-  const resolveIt = (environment: string, what: string) =>
+  const resolveIt = (environment: string, what: string, extra: Record<string, string> = {}) =>
     run(resolve('scripts/resolve-deployment.sh'), [], {
       PATH: `${dir}:${process.env.PATH}`,
       ANSWERS: join(dir, 'answers'),
@@ -188,6 +188,7 @@ describe('what may be deployed', () => {
       WHAT: what,
       SOURCE: 'someone/app',
       PRIVATE: 'someone/deploy',
+      ...extra,
     });
 
   test('a version goes to DEV and UAT, and a checked pull request to DEV', async () => {
@@ -208,6 +209,20 @@ describe('what may be deployed', () => {
     answer(`repos/someone/deploy/git/ref/tags/uat-passed/${sha}`, {});
     const accepted = await resolveIt('PROD', 'v1.2.0');
     expect(accepted.code, accepted.output).toBe(0);
+  });
+
+  test('"start again" is for DEV and UAT, never for PROD', async () => {
+    answer(`repos/someone/deploy/git/ref/tags/uat-passed/${sha}`, {});
+    const startAgain = { START_AGAIN: 'true' };
+
+    for (const environment of ['DEV', 'UAT']) {
+      expect((await resolveIt(environment, 'v1.2.0', startAgain)).code).toBe(0);
+    }
+    const refused = await resolveIt('PROD', 'v1.2.0', startAgain);
+    expect(refused.code).not.toBe(0);
+    expect(refused.output).toContain('PROD is never emptied');
+    // What GitHub gives when the box is not ticked.
+    expect((await resolveIt('PROD', 'v1.2.0', { START_AGAIN: 'false' })).code).toBe(0);
   });
 
   test.each([

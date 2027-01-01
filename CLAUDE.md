@@ -24,6 +24,7 @@ Rules for every Claude session and helper in this repository. The reasons are in
 | Browser tests of a feature | `e2e/NAME.spec.ts` |
 | Financial rules and calculations | `src/domain/`, without Cloudflare, server or interface code |
 | Database changes | the next number in `migrations/` |
+| Test data of a feature | `test-data/cases/NAME.ts`, added to the list in `test-data/cases/index.ts`. See [how](test-data/README.md) |
 
 ## Building in parallel
 

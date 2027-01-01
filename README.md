@@ -29,6 +29,7 @@ Replace `OWNER` with the account that hosts this repository. Open the address it
 | `npm run check` | Everything a pull request runs: linting, types, tests and build |
 | `npm test` | Tests only |
 | `npm run e2e` | Browser tests against a temporary copy. Run `npx playwright install chromium` once first. |
+| `npm run test-data` | Fills your local copy with invented data |
 | `npm run format` | Fixes formatting, line endings and final newlines |
 
 ## Deploy your own

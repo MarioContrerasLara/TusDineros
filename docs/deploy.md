@@ -36,7 +36,7 @@ sed -i "s#OWNER/TusDineros#$SOURCE#; s#@VERSION#@$VERSION#" TusDineros-deploy/.g
 | `name` | Start of every resource name. Lowercase letters, digits and hyphens. |
 | `jurisdiction` | Where the data is kept: `eu`, `fedramp` or `default`. It cannot be changed later. |
 | `domains` | One address each for `dev`, `uat` and `prod`, on your domain |
-| `invited_emails` | Who may log in, with one list each for `dev`, `uat` and `prod`. Each address must receive email, because the login code is sent to it. |
+| `invited_emails` | Who may log in, with one list each for `dev`, `uat` and `prod`. Each address must receive email, because the login code is sent to it. The first address of `dev` and of `uat` also gets the [test data](#test-data). |
 
 Use different addresses for each environment. An address that is on two lists is let into both after logging in once. If your mail provider supports it, `you+dev@example.com` reaches the same mailbox as `you@example.com`, and Cloudflare treats it as a different person.
 
@@ -91,7 +91,15 @@ A browser stays logged in as one person across the three addresses, for 24 hours
 
 **Settings** shows the environment and version that are running, and who is signed in. **Log out** ends the login on all three addresses, which is how you change from one person to another. A new address can take a few minutes the first time.
 
-To try a pull request, choose `DEV` and type its number instead of a version. Its checks must have passed. Its own tests then run against DEV with the DEV test token, so **read a pull request before deploying it**. Pull requests from forks are refused. DEV keeps its data, unless it holds a database change that the new deployment does not have; then it is emptied.
+To try a pull request, choose `DEV` and type its number instead of a version. Its checks must have passed. Its own tests then run against DEV with the DEV test token, so **read a pull request before deploying it**. Pull requests from forks are refused. DEV keeps its data, unless it holds a database change that the new deployment does not have; then it is emptied and filled again.
+
+### Test data
+
+Each deployment to DEV and UAT, from `v0.7.0` on, adds the invented data that is missing and changes nothing else. The summary of the run lists the cases and how many records were added. PROD never gets any.
+
+The main test user is the first address of `invited_emails` for that environment. If that address already had a record, the record stays in the database, but you no longer see it when you sign in.
+
+To return to exactly the original data, tick **Start again** when you deploy to DEV or UAT. **Everything in that database is deleted first**, also what you typed. PROD refuses it.
 
 ## Returning to the previous version
 
@@ -122,6 +130,8 @@ If you already logged in with the new address, the app made an empty record for 
 ## Upgrading
 
 Change the version after `@` in the three workflow files. If infrastructure changed, run **Plan**, read it and **Apply**. Then **Deploy**. Read the release notes first.
+
+Coming from a version before `v0.7.0`: copy `deploy-template/.github/workflows/deploy.yml` into your private repository, replacing `OWNER/TusDineros` and `VERSION` as in step 1. This adds the **Start again** option. At the next deployment to DEV and to UAT, your user there becomes the main test user, as described in [test data](#test-data).
 
 Coming from a version before `v0.4.1`: before you run **Plan**, change `invited_emails` in your `config.json` to one list per environment, as in step 2. After **Apply**, whoever you removed from an environment stays logged in there for up to 7 days; to end that now, go to Zero Trust → Access → Applications → the application → **Revoke existing tokens**.
 
