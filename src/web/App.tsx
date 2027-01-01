@@ -31,7 +31,13 @@ const sections: (PageAt & MenuItem)[] = [
     page: TransactionsPage,
   },
   { path: '/accounts', title: accountsTexts.title, icon: 'accounts', page: AccountsPage },
-  { path: '/settings', title: settingsTexts.title, icon: 'settings', page: SettingsPage },
+  {
+    path: '/settings',
+    title: settingsTexts.title,
+    icon: 'settings',
+    aside: true,
+    page: SettingsPage,
+  },
 ];
 
 // Pages that are opened from another page. A new one is one line here.

@@ -7,7 +7,7 @@ export function TransactionsPage() {
   const t = useTexts(transactionsTexts);
   return (
     <Page title={t.title}>
-      <EmptyState icon="transactions" title={t.empty} text={t.emptyText} />
+      <EmptyState title={t.empty} text={t.emptyText} />
     </Page>
   );
 }

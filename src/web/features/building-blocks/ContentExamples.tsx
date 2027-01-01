@@ -3,7 +3,9 @@ import { useFormat } from '../../language/format';
 import { useTexts } from '../../language/LanguageProvider';
 import { Button } from '../../ui/Button';
 import { EmptyState } from '../../ui/EmptyState';
-import { Gain } from '../../ui/Gain';
+import { Facts } from '../../ui/Facts';
+import { Gain, PercentageGain } from '../../ui/Gain';
+import { List, ListRow } from '../../ui/List';
 import { Loading } from '../../ui/Loading';
 import { Message } from '../../ui/Message';
 import { Section } from '../../ui/Section';
@@ -30,6 +32,60 @@ const holdings = [
   ['Bitcoin', 'crypto', '909.00', '960.00', '51.00', '0.0561'],
 ] as const;
 
+export function ListExamples() {
+  const t = useTexts(buildingBlocksTexts);
+  const format = useFormat();
+  return (
+    <div className="grid gap-6 md:grid-cols-2 md:gap-18">
+      <Section title={t.investments}>
+        <List>
+          {holdings.map(([name, kind, , value, , percentage]) => (
+            <ListRow
+              key={name}
+              title={name}
+              text={t[kind]}
+              end={format.amount(value)}
+              endText={<PercentageGain percentage={percentage} />}
+            />
+          ))}
+        </List>
+      </Section>
+      <Section title={t.transactions}>
+        <List>
+          <ListRow
+            icon="out"
+            title={holdings[0][0]}
+            text={`${t.purchase}, ${format.date('2026-12-15')}`}
+            end={format.gain('-213.80')}
+          />
+          <ListRow
+            icon="in"
+            title={t.deposit}
+            text={format.date('2026-12-10')}
+            end={format.gain('500')}
+          />
+        </List>
+      </Section>
+    </div>
+  );
+}
+
+export function FactsExample() {
+  const t = useTexts(buildingBlocksTexts);
+  const format = useFormat();
+  return (
+    <Section title={t.facts}>
+      <Facts
+        facts={[
+          [t.purchase, format.amount('212.80')],
+          [t.feeName, format.amount('1')],
+          [t.total, format.amount('213.80')],
+        ]}
+      />
+    </Section>
+  );
+}
+
 export function TableExample() {
   const t = useTexts(buildingBlocksTexts);
   const format = useFormat();
@@ -48,7 +104,7 @@ export function TableExample() {
           cells: [
             <>
               {name}
-              <span className="block text-xs font-normal text-soft md:text-sm">{t[kind]}</span>
+              <span className="block text-[0.8125rem] font-medium text-soft">{t[kind]}</span>
             </>,
             format.amount(cost),
             format.amount(value),
@@ -83,7 +139,7 @@ export function FormatExamples() {
         {examples.map(([name, shown]) => (
           <div key={name} className="min-w-0">
             <dt className="text-soft">{name}</dt>
-            <dd className="text-lg font-semibold wrap-anywhere">{shown}</dd>
+            <dd className="font-semibold wrap-anywhere">{shown}</dd>
           </div>
         ))}
       </dl>
@@ -99,7 +155,7 @@ export function EmptyExample() {
         <Loading />
       </Section>
       <Section title={t.empty}>
-        <EmptyState icon="accounts" title={t.noAccounts} text={t.noAccountsText}>
+        <EmptyState title={t.noAccounts} text={t.noAccountsText}>
           <Button>{t.addAccount}</Button>
         </EmptyState>
       </Section>

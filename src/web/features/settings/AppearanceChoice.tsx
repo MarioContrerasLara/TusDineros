@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTexts } from '../../language/LanguageProvider';
-import { Choice } from '../../ui/Choice';
+import { SelectRow } from '../../ui/List';
 import { changeAppearance, currentAppearance, type Appearance } from './appearance';
 import { settingsTexts } from './texts';
 
@@ -14,8 +14,9 @@ export function AppearanceChoice() {
   }
 
   return (
-    <Choice
-      label={t.appearance}
+    <SelectRow
+      icon="appearance"
+      title={t.appearance}
       options={[
         { value: 'device', label: t.device },
         { value: 'light', label: t.light },

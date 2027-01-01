@@ -1,17 +1,11 @@
-import { Link } from 'react-router';
 import { useTexts } from '../../language/LanguageProvider';
-import { Section } from '../../ui/Section';
+import { LinkRow } from '../../ui/List';
 import { useBuildingBlocks } from './access';
 import { buildingBlocksTexts } from './texts';
 
+// A row of Settings.
 export function BuildingBlocksLink() {
   const t = useTexts(buildingBlocksTexts);
   if (useBuildingBlocks() !== 'yes') return null;
-  return (
-    <Section title={t.development}>
-      <p>
-        <Link to="/settings/building-blocks">{t.title}</Link>
-      </p>
-    </Section>
-  );
+  return <LinkRow icon="blocks" title={t.title} text={t.about} to="/settings/building-blocks" />;
 }

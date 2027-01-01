@@ -4,25 +4,35 @@ import type { Text } from '../language/language';
 import { Icon, type IconName } from '../ui/Icon';
 import { appTexts } from './texts';
 
-export type MenuItem = { path: string; title: Text; icon: IconName };
+export type MenuItem = {
+  path: string;
+  title: Text;
+  icon: IconName;
+  // On a computer, where the others are words, this one is only its icon at the far right.
+  aside?: boolean;
+};
 
 // On a phone the letters never grow beyond what fits, also when the browser is set to large text.
 const item =
-  'flex min-h-13.5 grow flex-col items-center justify-center gap-0.75 rounded-lg text-[min(0.71875rem,3.6vw)] font-medium tracking-tight text-soft no-underline' +
-  ' md:min-h-11 md:grow-0 md:flex-row md:justify-start md:gap-3 md:px-3 md:text-[0.9375rem] md:tracking-normal md:hover:underline' +
-  ' aria-[current=page]:bg-selected aria-[current=page]:text-ink md:aria-[current=page]:font-semibold';
+  'flex min-h-13 grow basis-0 flex-col items-center justify-center gap-0.5 text-[min(0.6875rem,3.4vw)] font-semibold text-soft no-underline aria-[current=page]:text-ink' +
+  ' md:min-h-11 md:grow-0 md:basis-auto md:flex-row md:px-3 md:text-[0.9375rem] md:hover:text-ink';
 
-// At the bottom of a phone and at the side of a computer.
+// At the bottom of a phone and at the top of a computer.
 export function Menu({ items }: { items: readonly MenuItem[] }) {
   const t = useTexts(appTexts);
   const { language } = useLanguage();
   return (
-    <nav aria-label={t.mainMenu} className="flex md:flex-col md:gap-1">
-      {items.map(({ path, title, icon }) => (
+    <nav aria-label={t.mainMenu} className="flex md:grow md:gap-1">
+      {items.map(({ path, title, icon, aside }) => (
         // NavLink marks the current section, for the styles above and for screen readers.
-        <NavLink key={path} to={path} end={path === '/'} className={item}>
-          <Icon name={icon} />
-          {title[language]}
+        <NavLink
+          key={path}
+          to={path}
+          end={path === '/'}
+          className={`${item} ${aside ? 'md:-mr-3 md:ml-auto' : ''}`}
+        >
+          <Icon name={icon} className={`size-5.5 ${aside ? '' : 'md:hidden'}`} />
+          <span className={aside ? 'md:sr-only' : ''}>{title[language]}</span>
         </NavLink>
       ))}
     </nav>

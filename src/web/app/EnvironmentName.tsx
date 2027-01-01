@@ -7,7 +7,17 @@ export function EnvironmentName() {
   const t = useTexts(appTexts);
   const health = useHealth();
   if (health === 'checking') return null;
-  if (health === 'unavailable') return t.unknownEnvironment;
-  if (health.environment === 'prod') return null;
-  return `${t.environment} ${health.environment.toUpperCase()}`;
+  if (health !== 'unavailable' && health.environment === 'prod') return null;
+  return (
+    <span className="text-[0.8125rem] font-semibold text-soft">
+      {health === 'unavailable' ? (
+        t.unknownEnvironment
+      ) : (
+        <>
+          <span className="sr-only">{t.environment} </span>
+          {health.environment.toUpperCase()}
+        </>
+      )}
+    </span>
+  );
 }
