@@ -14,6 +14,10 @@ on:
       what:
         type: string
         required: true
+      # Empties the database before filling it again. Refused for PROD.
+      start-again:
+        type: boolean
+        default: false
     # Except the account ID, these come from the GitHub environment being deployed to. The caller
     # must still name each one, or GitHub does not hand it over.
     secrets:
@@ -53,6 +57,7 @@ jobs:
           WHAT: ${{ inputs.what }}
           SOURCE: ${{ job.workflow_repository }}
           PRIVATE: ${{ github.repository }}
+          START_AGAIN: ${{ inputs.start-again }}
         run: tools/scripts/resolve-deployment.sh >> "$GITHUB_OUTPUT"
 
   # Runs code of the version being deployed, so it has no secrets and no permissions.
@@ -82,6 +87,10 @@ jobs:
       - run: npm ci && npm run build
         working-directory: app
       - run: tools/scripts/bundle.sh app bundle
+      # Only writes a file. Versions before v0.7.0 have no generator.
+      - name: Create the test data
+        if: needs.resolve.outputs.name == 'dev' || needs.resolve.outputs.name == 'uat'
+        run: '[[ ! -f app/test-data/generate.ts ]] || node app/test-data/generate.ts bundle/test-data.sql'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: bundle
@@ -89,7 +98,7 @@ jobs:
           retention-days: 1
 
   # Holds the Cloudflare token. It installs and runs only the pinned version's own code: the built
-  # files and the migrations of the chosen version are just data to it.
+  # files, the migrations and the test data of the chosen version are just data to it.
   deploy:
     needs: [resolve, build]
     runs-on: ubuntu-latest
@@ -179,6 +188,11 @@ jobs:
             write "$team"
           fi
           { echo "database=$id"; echo "login=$login"; echo "team=$team"; } >> "$GITHUB_OUTPUT"
+      - name: Empty the database to start again
+        if: inputs.start-again && (needs.resolve.outputs.name == 'dev' || needs.resolve.outputs.name == 'uat')
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
+        run: node tools/scripts/test-data.mjs empty --config run/wrangler.json --remote
       - name: Empty the DEV database if an abandoned branch changed it
         if: needs.resolve.outputs.name == 'dev'
         env:
@@ -202,6 +216,13 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
         run: node tools/scripts/dev-database.mjs record --config run/wrangler.json --remote
+      - name: Fill DEV and UAT with test data
+        if: needs.resolve.outputs.name == 'dev' || needs.resolve.outputs.name == 'uat'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
+        run: |
+          node tools/scripts/test-data.mjs load --config run/wrangler.json \
+            --settings deploy/config.json --file bundle/test-data.sql --remote
       - name: Publish
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}

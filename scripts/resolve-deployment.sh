@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Turns what the owner typed into one commit, and refuses what may not be deployed.
-# Reads ENVIRONMENT, WHAT, SOURCE (owner/repository of the app) and PRIVATE (the deployer's).
+# Reads ENVIRONMENT, WHAT, SOURCE (owner/repository of the app), PRIVATE (the deployer's) and
+# START_AGAIN (true to empty the database first).
 # Prints sha, short, version, name (the environment in lower case) as NAME=value lines.
 set -euo pipefail
 shopt -s inherit_errexit
@@ -9,6 +10,8 @@ stop() { echo "STOP: $*" >&2; exit 1; }
 
 : "${ENVIRONMENT:?}" "${WHAT:?}" "${SOURCE:?}" "${PRIVATE:?}"
 [[ $ENVIRONMENT =~ ^(DEV|UAT|PROD)$ ]] || stop "the environment must be DEV, UAT or PROD"
+[[ $ENVIRONMENT != PROD || ${START_AGAIN:-false} == false ]] ||
+  stop "PROD is never emptied. Run this again without \"start again\"."
 
 if [[ $WHAT =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
   (( BASH_REMATCH[1] > 0 || BASH_REMATCH[2] >= 4 )) || stop "versions before v0.4.0 cannot be deployed"

@@ -14,6 +14,10 @@ on:
         description: A version such as v1.0.0, or for DEV a pull request number
         type: string
         required: true
+      start-again:
+        description: Start again. Deletes everything in DEV or UAT first
+        type: boolean
+        default: false
 
 # Writing lets a UAT run mark the version as ready for PROD.
 permissions:
@@ -30,6 +34,7 @@ jobs:
     with:
       environment: ${{ inputs.environment }}
       what: ${{ inputs.what }}
+      start-again: ${{ inputs.start-again }}
     # Apart from the account ID these look empty here. GitHub takes them from the chosen environment.
     secrets:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
