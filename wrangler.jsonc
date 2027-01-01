@@ -29,4 +29,8 @@
     "ACCESS_TEAM_DOMAIN": "",
     "ACCESS_AUD": "",
   },
+  // A deployment gets its own key. A local copy uses the public one in src/server/encryption.ts.
+  "secrets": {
+    "required": ["DATA_KEY"],
+  },
 }

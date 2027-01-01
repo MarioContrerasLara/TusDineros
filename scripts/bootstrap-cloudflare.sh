@@ -264,6 +264,9 @@ for env in "${environments[@]}"; do
   env_save "$env" ACCESS_CLIENT_SECRET "$client_secret"
 done
 
+# ---------- encryption keys ----------
+PRIVATE_FILE=$PRIVATE_FILE "$(dirname "$0")/create-data-keys.sh" "$deploy_dir"
+
 echo
 echo "Done."
 if [[ -s $PRIVATE_FILE ]]; then

@@ -17,9 +17,26 @@ export function testDatabase() {
         return statement;
       },
       first: async () => sqlite.prepare(sql).get(...values) ?? null,
-      run: async () => void sqlite.prepare(sql).run(...values),
+      all: async () => ({ results: sqlite.prepare(sql).all(...values) }),
+      run: async () => {
+        const { changes } = sqlite.prepare(sql).run(...values);
+        return { meta: { changes: Number(changes) } };
+      },
     };
     return statement;
   };
-  return { d1: { prepare } as unknown as D1Database, sqlite };
+  // All of them or none, as in D1.
+  const batch = async (statements: ReturnType<typeof prepare>[]) => {
+    sqlite.exec('BEGIN');
+    try {
+      const results = [];
+      for (const statement of statements) results.push(await statement.run());
+      sqlite.exec('COMMIT');
+      return results;
+    } catch (failure) {
+      sqlite.exec('ROLLBACK');
+      throw failure;
+    }
+  };
+  return { d1: { prepare, batch } as unknown as D1Database, sqlite };
 }

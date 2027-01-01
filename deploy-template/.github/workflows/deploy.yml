@@ -41,3 +41,4 @@ jobs:
       CLOUDFLARE_DEPLOY_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
       ACCESS_CLIENT_ID: ${{ secrets.ACCESS_CLIENT_ID }}
       ACCESS_CLIENT_SECRET: ${{ secrets.ACCESS_CLIENT_SECRET }}
+      DATA_KEY: ${{ secrets.DATA_KEY }}

@@ -88,6 +88,7 @@ describe('the configuration of a deployment', () => {
     ['a command to run', { build: { command: 'anything' } }],
     ['another database', { d1_databases: [{ binding: 'OTHER' }] }],
     ['another variable', { vars: { SOMETHING: 'x' } }],
+    ['another secret', { secrets: { required: ['SOMETHING'] } }],
   ])('stops when the version asks for %s', async (_, settings) => {
     bundle(settings);
 
@@ -110,6 +111,19 @@ describe('the configuration of a deployment', () => {
       ACCESS_TEAM_DOMAIN: 'https://example-team.cloudflareaccess.com',
       ACCESS_AUD: 'audience-of-prod',
     });
+    // Wrangler then refuses to publish without it.
+    expect(written().secrets).toEqual({ required: ['DATA_KEY'] });
+  });
+
+  test('asks for the encryption key only when the version needs it', async () => {
+    bundle();
+    await deployConfig('prod');
+    expect(written()).not.toHaveProperty('secrets');
+
+    // A local copy has a public key in its code.
+    bundle({ secrets: { required: ['DATA_KEY'] } });
+    await deployConfig('local');
+    expect(written()).not.toHaveProperty('secrets');
   });
 
   // What a version that checks logins asks for.

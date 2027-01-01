@@ -2,12 +2,14 @@
 // Slower than the rest, so it only holds what the other tests cannot show, and the slowest run side
 // by side.
 import { execFile } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import process from 'node:process';
 import { DatabaseSync } from 'node:sqlite';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
+import { decrypt, openKey } from '../src/server/encryption.ts';
 import { idOf } from '../test-data/random.ts';
 import { casesOf, testData } from '../test-data/sql.ts';
 
@@ -15,6 +17,7 @@ vi.setConfig({ testTimeout: 180_000, hookTimeout: 180_000 });
 
 const main = idOf(1, 'main');
 const owner = "owner.it's+tests@example.com";
+const dataKey = randomBytes(32).toString('base64');
 
 let dir: string;
 beforeAll(async () => {
@@ -67,7 +70,10 @@ const migrate = ({ local }: Copy) =>
 const loading = (action: string, { local }: Copy, env?: Record<string, string>) => {
   const files = ['--file', join(dir, 'test-data.sql'), '--settings', join(dir, 'config.json')];
   const given = action === 'load' ? [...local, ...files] : local;
-  return run(process.execPath, ['scripts/test-data.mjs', action, ...given], env);
+  return run(process.execPath, ['scripts/test-data.mjs', action, ...given], {
+    DATA_KEY: dataKey,
+    ...env,
+  });
 };
 
 // Reads or changes the same database without Wrangler, which is much faster.
@@ -118,6 +124,26 @@ test.concurrent(
     const shown = readFileSync(summary, 'utf8');
     for (const { name } of casesOf(1)) expect(shown).toContain(`\`${name}\``);
     expect(shown).toContain(`| users | ${users.length} | ${catalogue.length} |`);
+
+    // Names and numbers arrive encrypted, and the app can read them.
+    const stored = directly(dev, (database) => ({
+      accounts: database.prepare('SELECT id, name, last_four FROM accounts').all(),
+      institutions: database.prepare('SELECT id, name FROM institutions').all(),
+    }));
+    expect(JSON.stringify(stored)).not.toMatch(/encrypt:|Holidays|Village/);
+    const key = await openKey(dataKey);
+    const readable = await Promise.all([
+      ...stored.accounts.flatMap(({ id, name, last_four }) => [
+        name ? decrypt(key, `accounts.name:${id}`, String(name)) : '',
+        last_four ? decrypt(key, `accounts.last_four:${id}`, String(last_four)) : '',
+      ]),
+      ...stored.institutions.map(({ id, name }) =>
+        name ? decrypt(key, `institutions.name:${id}`, String(name)) : '',
+      ),
+    ]);
+    for (const text of ['Holidays', '7315', 'Village bank', 'Jubilación 🏖️ 2040']) {
+      expect(readable).toContain(text);
+    }
 
     const second = await loading('load', dev);
 
@@ -172,14 +198,28 @@ describe('refuses', () => {
     expect(output).toContain('only for the DEV database');
   });
 
+  test('to load without a good key', async () => {
+    const dev = copy('no-key', 'dev');
+
+    const { code, output } = await loading('load', dev, { DATA_KEY: '' });
+
+    expect(code).not.toBe(0);
+    expect(output).toContain('no valid DATA_KEY');
+    expect(usersIn(dev)).toEqual([]);
+  });
+
   test('a config.json that it cannot use, without showing what is in it', async () => {
     const uat = copy('broken', 'uat');
     for (const content of [`{"invited_emails": {"uat": ["${owner}"`, '{}']) {
       writeFileSync(join(dir, 'broken-config.json'), content);
-      const { code, output } = await run(process.execPath, [
-        ...['scripts/test-data.mjs', 'load', ...uat.local],
-        ...['--file', join(dir, 'test-data.sql'), '--settings', join(dir, 'broken-config.json')],
-      ]);
+      const { code, output } = await run(
+        process.execPath,
+        [
+          ...['scripts/test-data.mjs', 'load', ...uat.local],
+          ...['--file', join(dir, 'test-data.sql'), '--settings', join(dir, 'broken-config.json')],
+        ],
+        { DATA_KEY: dataKey },
+      );
 
       expect(code).not.toBe(0);
       expect(output).toContain('config.json');
