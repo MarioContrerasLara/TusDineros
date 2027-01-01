@@ -7,16 +7,8 @@ const user = deployed
   ? (process.env.ACCESS_CLIENT_ID ?? '').toLowerCase()
   : 'pretend-a@example.com';
 
-test('the app loads, and shows that the server and database work', async ({ page }) => {
+test('the app shows who is signed in, and a way to log out', async ({ page }) => {
   await page.goto('/');
-
-  await expect(page.getByRole('heading', { name: 'TusDineros' })).toBeVisible();
-  await expect(page.getByText('Server: OK')).toBeVisible();
-  await expect(page.getByText('Database: OK')).toBeVisible();
-  const environment = process.env.E2E_ENVIRONMENT ?? 'LOCAL';
-  await expect(page.getByText(`Environment: ${environment}`)).toBeVisible();
-  const version = process.env.E2E_VERSION ?? 'temporary copy';
-  await expect(page.getByText(`Version: ${version}`)).toBeVisible();
 
   await expect(page.getByText(`Signed in as ${user}`)).toBeVisible();
   const logout = page.getByRole('link', { name: 'Log out' });

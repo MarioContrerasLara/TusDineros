@@ -15,7 +15,7 @@ We know where the price of every asset we hold will come from before building an
 
 ## Not included
 
-- Application code, or automatic price updates (0.18)
+- Application code, or automatic price updates (0.17)
 
 ## Rules and examples
 
