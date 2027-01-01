@@ -85,6 +85,17 @@ test.describe('every page', () => {
   }
 });
 
+test('pages forbid Cloudflare to add its analytics script, and large files stay compressed', async ({
+  page,
+}) => {
+  const script = page.waitForResponse(/\/assets\/.*\.js$/);
+  for (const path of ['/', '/settings', '/does-not-exist']) {
+    const response = await page.goto(path);
+    expect(response?.headers()['cache-control'], path).toContain('no-transform');
+  }
+  expect((await script).headers()['cache-control']).not.toContain('no-transform');
+});
+
 test.describe('language', () => {
   for (const [locale, name] of [
     ['es-ES', 'Resumen'],
