@@ -33,6 +33,9 @@
 *.tfvars.json
 !*.tfvars.example
 
+# Copies of the repository for parallel work
+.claude/worktrees/
+
 # Dependencies and builds
 node_modules/
 dist/

@@ -17,5 +17,7 @@ node scripts/deploy-config.mjs --config "$run/config.json" --environment local \
 
 CI=1 npx wrangler d1 migrations apply DB --local --config "$run/run/wrangler.json" \
   --persist-to "$run/state"
+# Wrangler also opens a port for debugging. Left to choose, two copies that start together can take the
+# same one.
 exec npx wrangler dev --config "$run/run/wrangler.json" --persist-to "$run/state" \
-  --ip 127.0.0.1 --port "$port"
+  --ip 127.0.0.1 --port "$port" --inspector-port "$((port + 1000))"

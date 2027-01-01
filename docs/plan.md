@@ -23,6 +23,7 @@ Status: early development. Each feature is built only after the owner approves i
 | Environments | DEV, UAT, PROD, each deployed by hand |
 | Infrastructure | OpenTofu from the start, Wrangler for the app |
 | Working method | Claude builds, the owner directs; architecture decided together |
+| Parallel work | [Up to three features at once](decisions/0025-parallel-work-in-number-order.md), merged in number order |
 
 ## Architecture
 
@@ -152,7 +153,7 @@ A feature is one thing the owner can see and test. It includes everything it nee
 | Retest in UAT | Owner | Same steps pass on existing data |
 | Release | Owner | PROD approved, issue closed |
 
-**Spec template** (`docs/features/0.10-record-purchase.md`): goal; included; not included; rules with worked examples; data changes; acceptance criteria; automated tests; test steps for the owner; open questions.
+**Spec template** (`docs/features/0.11-record-purchase.md`): goal; included; not included; rules with worked examples; data changes; acceptance criteria; automated tests; test steps for the owner; open questions.
 
 **Tracking:** the spec file holds the content. The GitHub issue only holds status and a link. Each phase is a milestone.
 
@@ -161,6 +162,25 @@ A feature is one thing the owner can see and test. It includes everything it nee
 **Done means:** acceptance criteria met, unit and end-to-end tests written or updated and passing, generator cases added, docs updated, running in PROD.
 
 Every piece of work has a spec, listed in the [feature index](features/README.md). Phases 0 to 7 have drafts and later work has outlines. Each spec is reviewed again before it is built.
+
+### Building in parallel
+
+Features that do not need each other are built together, three at most. This is one round. The rounds are in the [feature index](features/README.md#build-order), and the reasons in [decision 0025](decisions/0025-parallel-work-in-number-order.md).
+
+| Step | Who |
+|---|---|
+| 1. Write all specs of the round together, and compare their tables, API addresses and shared files | Coordinator |
+| 2. Approve the specs by merging their pull request | Owner |
+| 3. Build each feature in its own copy of the repository, with its tests | Helpers |
+| 4. Review each result against its spec | Coordinator |
+| 5. Update the lowest number with `main`, run all checks and deploy it to DEV | Coordinator |
+| 6. Try it in DEV and merge it | Owner |
+| 7. Repeat steps 5 and 6 for the next number, then mark the round as released in one pull request | Both |
+
+- If two features of a round need the same new thing, the lower number builds it and the other moves to a later round.
+- The coordinator gives out migration numbers, decision numbers and test ports before the building starts.
+- DEV holds one pull request at a time, in number order.
+- Rules for helpers are in [CLAUDE.md](../CLAUDE.md).
 
 ## Versions
 
