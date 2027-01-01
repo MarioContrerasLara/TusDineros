@@ -3,7 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
     <title>TusDineros</title>
+    <script>
+      // Runs before anything is drawn, so that the page never flashes in the wrong colours.
+      // The rest of this choice is in src/web/features/settings/appearance.ts.
+      try {
+        const saved = localStorage.getItem('appearance');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.dataset.appearance = saved;
+        }
+      } catch {
+        // The browser blocks storage. The page then looks the same as the device.
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
