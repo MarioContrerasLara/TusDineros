@@ -1,14 +1,15 @@
 import process from 'node:process';
 import { expect, test } from '@playwright/test';
 
-test('the app loads, and shows that the server and database work', async ({ page }) => {
-  await page.goto('/');
+test.use({ locale: 'en-GB' });
 
-  await expect(page.getByRole('heading', { name: 'TusDineros' })).toBeVisible();
-  await expect(page.getByText('Server: OK')).toBeVisible();
-  await expect(page.getByText('Database: OK')).toBeVisible();
+test('Settings shows what runs where, and that the server and database work', async ({ page }) => {
+  await page.goto('/settings');
+
+  const settings = page.getByRole('main');
+  await expect(settings.getByText('Server and database OK')).toBeVisible();
   const environment = process.env.E2E_ENVIRONMENT ?? 'LOCAL';
-  await expect(page.getByText(`Environment: ${environment}`)).toBeVisible();
+  await expect(settings.getByText(`Environment ${environment}`)).toBeVisible();
   const version = process.env.E2E_VERSION ?? 'temporary copy';
-  await expect(page.getByText(`Version: ${version}`)).toBeVisible();
+  await expect(settings.getByText(`Version ${version}`)).toBeVisible();
 });

@@ -1,31 +1,39 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { LanguageProvider } from '../../language/LanguageProvider';
 import { CurrentUser } from './CurrentUser';
+
+beforeEach(() => localStorage.setItem('language', 'en'));
 
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   vi.unstubAllGlobals();
 });
 
-function serverAnswers(response: Response) {
+function showWhen(response: Response) {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response));
+  render(
+    <LanguageProvider>
+      <CurrentUser />
+    </LanguageProvider>,
+  );
 }
 
 describe('CurrentUser', () => {
   it('shows who is signed in, with a way to log out', async () => {
-    serverAnswers(Response.json({ login: 'person@example.com' }));
-    render(<CurrentUser />);
+    showWhen(Response.json({ login: 'person@example.com' }));
 
-    expect(await screen.findByText(/Signed in as person@example\.com/)).toBeDefined();
+    expect(await screen.findByText(/person@example\.com/)).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'Signed in as' })).toBeDefined();
     const logout = screen.getByRole('link', { name: 'Log out' });
     expect(logout.getAttribute('href')).toBe('/cdn-cgi/access/logout');
   });
 
   it('asks to sign in again when the server does not know who this is', async () => {
-    serverAnswers(new Response('{}', { status: 401 }));
-    render(<CurrentUser />);
+    showWhen(new Response('{}', { status: 401 }));
 
-    expect(await screen.findByText(/Not signed in/)).toBeDefined();
+    expect(await screen.findByRole('heading', { name: 'Not signed in' })).toBeDefined();
   });
 });

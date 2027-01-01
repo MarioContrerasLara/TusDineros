@@ -1,13 +1,60 @@
-import { HealthStatus } from './features/health/HealthStatus';
-import { CurrentUser } from './features/user/CurrentUser';
+import type { ComponentType } from 'react';
+import type { RouteObject } from 'react-router';
+import { CrashPage } from './app/CrashPage';
+import { Layout } from './app/Layout';
+import type { MenuItem } from './app/Menu';
+import { NotFoundPage } from './app/NotFoundPage';
+import { AccountsPage } from './features/accounts/AccountsPage';
+import { accountsTexts } from './features/accounts/texts';
+import { BuildingBlocksPage } from './features/building-blocks/BuildingBlocksPage';
+import { HealthProvider } from './features/health/HealthProvider';
+import { HoldingsPage } from './features/holdings/HoldingsPage';
+import { holdingsTexts } from './features/holdings/texts';
+import { OverviewPage } from './features/overview/OverviewPage';
+import { overviewTexts } from './features/overview/texts';
+import { SettingsPage } from './features/settings/SettingsPage';
+import { settingsTexts } from './features/settings/texts';
+import { TransactionsPage } from './features/transactions/TransactionsPage';
+import { transactionsTexts } from './features/transactions/texts';
+import { LanguageProvider } from './language/LanguageProvider';
 
-export function App() {
-  return (
-    <main>
-      <h1>TusDineros</h1>
-      <p>The application is being built.</p>
-      <CurrentUser />
-      <HealthStatus />
-    </main>
-  );
-}
+type PageAt = { path: string; page: ComponentType };
+
+// What the menu shows, in this order. A new section is one line here.
+const sections: (PageAt & MenuItem)[] = [
+  { path: '/', title: overviewTexts.title, icon: 'overview', page: OverviewPage },
+  { path: '/holdings', title: holdingsTexts.title, icon: 'holdings', page: HoldingsPage },
+  {
+    path: '/transactions',
+    title: transactionsTexts.title,
+    icon: 'transactions',
+    page: TransactionsPage,
+  },
+  { path: '/accounts', title: accountsTexts.title, icon: 'accounts', page: AccountsPage },
+  { path: '/settings', title: settingsTexts.title, icon: 'settings', page: SettingsPage },
+];
+
+// Pages that are opened from another page. A new one is one line here.
+const pages: PageAt[] = [
+  { path: '/settings/building-blocks', page: BuildingBlocksPage },
+  // Any other address.
+  { path: '*', page: NotFoundPage },
+];
+
+export const routes: RouteObject[] = [
+  {
+    element: (
+      <LanguageProvider>
+        <HealthProvider>
+          <Layout sections={sections} />
+        </HealthProvider>
+      </LanguageProvider>
+    ),
+    children: [
+      {
+        errorElement: <CrashPage />,
+        children: [...sections, ...pages].map(({ path, page }) => ({ path, Component: page })),
+      },
+    ],
+  },
+];

@@ -2,7 +2,7 @@
 
 A private app for tracking investments across brokers: what you own, what it cost, what it is worth, and how it compares with the market. Personal finance tracking will follow.
 
-**Status:** early development. The app shows that it works and who is signed in, and can be deployed to DEV, UAT and PROD.
+**Status:** early development. The app has its sections, in English and Spanish, but no figures yet. It can be deployed to DEV, UAT and PROD.
 
 ## Principles
 
@@ -22,7 +22,7 @@ npm ci
 npm run dev
 ```
 
-Replace `OWNER` with the account that hosts this repository. Open the address it prints. The page should show **Server: OK** and **Database: OK**.
+Replace `OWNER` with the account that hosts this repository. Open the address it prints. **Settings** should show **Server and database OK**.
 
 | Command | What it does |
 |---|---|
