@@ -13,7 +13,7 @@ type Props = { kind?: keyof typeof kinds; children: ReactNode };
 export function Message({ kind = 'info', children }: Props) {
   const { icon, colour, role } = kinds[kind];
   return (
-    <div role={role} className="flex gap-3 rounded-lg bg-selected px-4 py-3.5">
+    <div role={role} className="flex gap-3 rounded-xl bg-panel px-4 py-3.5">
       <Icon name={icon} className={`mt-px size-5.5 ${colour}`} />
       <div className="min-w-0 wrap-anywhere">{children}</div>
     </div>

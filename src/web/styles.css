@@ -5,18 +5,17 @@
 /* Every colour of the app, once: first light, then dark. A class uses it by name: bg-panel. */
 @theme {
   --color-*: initial;
-  --color-background: light-dark(#ffffff, #10171d);
-  --color-panel: light-dark(#f3f5f7, #18222a);
-  --color-ink: light-dark(#15202b, #eef2f4);
-  --color-soft: light-dark(#55636f, #a3b1bb);
-  --color-line: light-dark(#dce2e6, #2c3a44);
-  --color-main: light-dark(#0b5563, #86d3df);
-  --color-on-main: light-dark(#ffffff, #08262c);
-  --color-selected: light-dark(#dbebee, #1e3e47);
-  --color-gain: light-dark(#0a6b52, #74d6b2);
-  --color-loss: light-dark(#a63d12, #f3a480);
-  /* Only for decoration: too weak for text. */
-  --color-picture: light-dark(#4f9aa8, #3f8795);
+  --color-background: light-dark(#ffffff, #000000);
+  --color-panel: light-dark(#f4f4f5, #1b1b1d);
+  /* Text, and the fill of buttons and icons. */
+  --color-ink: light-dark(#000000, #ffffff);
+  --color-soft: light-dark(#6c6c71, #98989e);
+  /* Between rows. Too weak for the edge of a field, which has its own. */
+  --color-line: light-dark(#ebebed, #242427);
+  --color-edge: light-dark(#8a8a8f, #76767b);
+  /* Only for gains, losses, errors and the server status. */
+  --color-gain: light-dark(#087a3c, #34cf76);
+  --color-loss: light-dark(#c4281c, #ff6b60);
 
   --font-sans: 'Inter Variable', system-ui, sans-serif;
 }
@@ -36,6 +35,8 @@
   html {
     background: var(--color-background);
     color: var(--color-ink);
+    font-size: 0.9375rem;
+    font-weight: 500;
     /* Digits of the same width, so that columns of figures line up. */
     font-variant-numeric: tabular-nums;
   }
@@ -50,7 +51,7 @@
   /* The second line is for dates: the focus can be on the calendar button inside the field. */
   :focus-visible,
   input:focus-within {
-    outline: 3px solid var(--color-main);
+    outline: 3px solid var(--color-ink);
     outline-offset: 2px;
   }
 

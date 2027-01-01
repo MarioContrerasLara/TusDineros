@@ -1,14 +1,12 @@
 import type { Texts } from '../../language/language';
 
 export const healthTexts = {
-  about: { en: 'About', es: 'Acerca de' },
-  version: { en: 'Version', es: 'Versión' },
+  about: { en: 'This copy of the app', es: 'Esta copia de la app' },
   environment: { en: 'Environment', es: 'Entorno' },
-  checking: { en: 'Checking the server…', es: 'Comprobando el servidor…' },
-  works: { en: 'Server and database OK', es: 'Servidor y base de datos OK' },
-  databaseFails: {
-    en: 'Server OK, but the database does not answer',
-    es: 'Servidor OK, pero la base de datos no responde',
-  },
-  serverFails: { en: 'The server does not answer', es: 'El servidor no responde' },
+  version: { en: 'Version', es: 'Versión' },
+  server: { en: 'Server', es: 'Servidor' },
+  database: { en: 'Database', es: 'Base de datos' },
+  checking: { en: 'Checking…', es: 'Comprobando…' },
+  works: { en: 'Working', es: 'Funciona' },
+  fails: { en: 'Not answering', es: 'No responde' },
 } satisfies Texts;

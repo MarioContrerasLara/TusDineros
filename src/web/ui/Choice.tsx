@@ -1,40 +1,25 @@
-type Option<Value extends string> = {
-  value: Value;
-  label: string;
-  // Shown instead of the label where there is little room.
-  short?: string;
-  // The language of the label, when it is not the language of the page.
-  lang?: string;
-};
-
 type Props<Value extends string> = {
   label: string;
-  options: readonly Option<Value>[];
+  options: readonly { value: Value; label: string }[];
   value: Value;
   onChange: (value: Value) => void;
-  short?: boolean;
 };
 
-// A few choices next to each other, one of them selected. For more than four, use SelectField.
-export function Choice<Value extends string>(props: Props<Value>) {
-  const { label, options, value, onChange, short = false } = props;
+// A few short choices next to each other, one of them selected, such as the period of a chart. When
+// there are more, or they are long, use SelectField.
+export function Choice<Value extends string>({ label, options, value, onChange }: Props<Value>) {
   return (
-    <div
-      role="group"
-      aria-label={label}
-      className="flex max-w-full gap-1 rounded-[10px] bg-panel p-1"
-    >
+    // The first word lines up with the text around it, not with the edge of its button.
+    <div role="group" aria-label={label} className="-mx-3 flex flex-wrap gap-1.5">
       {options.map((option) => (
         <button
           key={option.value}
           type="button"
-          lang={option.lang}
-          aria-label={short ? `${option.short}, ${option.label}` : undefined}
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
-          className="min-h-11 rounded-[7px] px-3 text-[0.9375rem] font-medium text-soft sm:px-4 aria-pressed:bg-background aria-pressed:font-semibold aria-pressed:text-ink aria-pressed:shadow-sm"
+          className="min-h-11 min-w-11 px-3 font-semibold text-soft aria-pressed:text-ink"
         >
-          {short ? option.short : option.label}
+          {option.label}
         </button>
       ))}
     </div>

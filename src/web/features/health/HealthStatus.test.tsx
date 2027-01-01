@@ -26,20 +26,27 @@ function showWhen(response: Promise<Response>) {
   );
 }
 
+// The value next to a name: what a screen reader says after it.
+const valueOf = async (name: string) =>
+  (await screen.findByText(name, { selector: 'dt' })).nextElementSibling?.textContent;
+
 describe('HealthStatus', () => {
   it('shows that the server is OK, and which version runs where', async () => {
     showWhen(Promise.resolve(Response.json({ status: 'ok', database: 'ok', ...dev })));
 
-    const shown = 'Version v1.2.3 · Environment DEV · Server and database OK';
-    expect(await screen.findByText(shown)).toBeDefined();
+    expect(await valueOf('Environment')).toBe('DEV');
+    expect(await valueOf('Version')).toBe('v1.2.3');
+    expect(await valueOf('Server')).toBe('Working');
+    expect(await valueOf('Database')).toBe('Working');
   });
 
   it('still shows what is running when only the database fails', async () => {
     const body = { status: 'error', database: 'unavailable', ...dev };
     showWhen(Promise.resolve(Response.json(body, { status: 503 })));
 
-    const shown = 'Version v1.2.3 · Environment DEV · Server OK, but the database does not answer';
-    expect(await screen.findByText(shown)).toBeDefined();
+    expect(await valueOf('Version')).toBe('v1.2.3');
+    expect(await valueOf('Server')).toBe('Working');
+    expect(await valueOf('Database')).toBe('Not answering');
   });
 
   it.each([
@@ -49,13 +56,15 @@ describe('HealthStatus', () => {
   ])('shows that the server does not answer when it %s', async (_, answer) => {
     showWhen(answer());
 
-    expect(await screen.findByText('The server does not answer')).toBeDefined();
+    expect(await screen.findByText('Not answering')).toBeDefined();
+    expect(await valueOf('Server')).toBe('Not answering');
+    expect(screen.queryByText('Database')).toBeNull();
   });
 
-  it('says that it is checking, and writes it in Spanish', () => {
+  it('says that it is checking, and writes it in Spanish', async () => {
     localStorage.setItem('language', 'es');
     showWhen(new Promise(() => {}));
 
-    expect(screen.getByText('Comprobando el servidor…')).toBeDefined();
+    expect(await valueOf('Servidor')).toBe('Comprobando…');
   });
 });

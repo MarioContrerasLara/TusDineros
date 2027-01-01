@@ -1,4 +1,6 @@
+import type { ReactNode } from 'react';
 import { useTexts } from '../../language/LanguageProvider';
+import { Facts } from '../../ui/Facts';
 import { Section } from '../../ui/Section';
 import { useHealth } from './HealthProvider';
 import { healthTexts } from './texts';
@@ -8,22 +10,26 @@ export function HealthStatus() {
   const t = useTexts(healthTexts);
   const health = useHealth();
 
-  let parts: string[];
-  if (health === 'checking') parts = [t.checking];
-  else if (health === 'unavailable') parts = [t.serverFails];
+  const works = <span className="text-gain">{t.works}</span>;
+  const fails = <span className="text-loss">{t.fails}</span>;
+
+  let facts: [string, ReactNode][];
+  if (health === 'checking') facts = [[t.server, t.checking]];
+  else if (health === 'unavailable') facts = [[t.server, fails]];
   else {
-    parts = [
-      `${t.version} ${health.version}`,
-      `${t.environment} ${health.environment.toUpperCase()}`,
-      health.databaseWorks ? t.works : t.databaseFails,
+    facts = [
+      [t.environment, health.environment.toUpperCase()],
+      [t.version, health.version],
+      [t.server, works],
+      [t.database, health.databaseWorks ? works : fails],
     ];
   }
 
   return (
     <Section title={t.about}>
-      <p role="status" className="wrap-anywhere text-soft">
-        {parts.join(' · ')}
-      </p>
+      <div role="status" className="w-full">
+        <Facts facts={facts} />
+      </div>
     </Section>
   );
 }

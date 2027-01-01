@@ -2,7 +2,10 @@ import type { Texts } from '../../language/language';
 
 export const buildingBlocksTexts = {
   title: { en: 'Building blocks', es: 'Componentes' },
-  development: { en: 'Development', es: 'Desarrollo' },
+  about: {
+    en: 'The pieces of the screens, for development',
+    es: 'Las piezas de las pantallas, para desarrollo',
+  },
   intro: {
     en: 'Every piece the screens are made of. All the data is invented.',
     es: 'Todas las piezas con las que se hacen las pantallas. Los datos son inventados.',
@@ -29,7 +32,6 @@ export const buildingBlocksTexts = {
     es: 'Escribe un número de unidades mayor que cero.',
   },
   price: { en: 'Price (€)', es: 'Precio (€)' },
-  fee: { en: 'Fee (€)', es: 'Comisión (€)' },
 
   messages: { en: 'Messages', es: 'Mensajes' },
   info: {
@@ -41,6 +43,14 @@ export const buildingBlocksTexts = {
     en: 'The purchase was not saved. Try again.',
     es: 'La compra no se ha guardado. Vuelve a intentarlo.',
   },
+
+  investments: { en: 'List', es: 'Lista' },
+  transactions: { en: 'List with icons', es: 'Lista con iconos' },
+  purchase: { en: 'Purchase', es: 'Compra' },
+  deposit: { en: 'Deposit', es: 'Ingreso' },
+
+  facts: { en: 'Details', es: 'Detalles' },
+  feeName: { en: 'Fee', es: 'Comisión' },
 
   table: { en: 'Table', es: 'Tabla' },
   holdings: { en: 'Example holdings', es: 'Cartera de ejemplo' },

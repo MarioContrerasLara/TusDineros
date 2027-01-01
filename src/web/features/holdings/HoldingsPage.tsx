@@ -7,7 +7,7 @@ export function HoldingsPage() {
   const t = useTexts(holdingsTexts);
   return (
     <Page title={t.title}>
-      <EmptyState icon="holdings" title={t.empty} text={t.emptyText} />
+      <EmptyState title={t.empty} text={t.emptyText} />
     </Page>
   );
 }

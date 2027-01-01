@@ -19,17 +19,17 @@ export function Layout({ sections }: { sections: readonly MenuItem[] }) {
   }, [pathname]);
 
   return (
-    <div className="flex min-h-dvh flex-col md:grid md:grid-cols-[14.25rem_minmax(0,1fr)]">
-      <header className="sticky bottom-0 z-10 order-last border-t border-line bg-panel px-1.5 pt-1.5 md:top-0 md:order-none md:flex md:h-dvh md:flex-col md:overflow-y-auto md:border-0 md:px-3 md:py-6">
-        <p className="hidden px-3 pb-5 text-xl font-bold tracking-tight md:block">{appName}</p>
-        <Menu items={sections} />
-        <p className="min-h-5 text-center text-[0.6875rem] leading-5 font-semibold wrap-anywhere text-soft md:mt-auto md:px-3 md:pt-6 md:text-left md:text-[0.8125rem]">
+    <div className="flex min-h-dvh flex-col">
+      <header className="sticky bottom-0 z-10 order-last border-t border-line bg-background px-1 pt-1 pb-3 md:static md:order-none md:mx-auto md:flex md:min-h-17 md:w-full md:max-w-280 md:items-center md:gap-5 md:border-0 md:px-8 md:py-0">
+        <p className="hidden flex-none items-baseline gap-2.5 md:flex">
+          <span className="text-[1.0625rem] font-bold tracking-tight">{appName}</span>
           <EnvironmentName />
         </p>
+        <Menu items={sections} />
       </header>
       <main
         ref={main}
-        className="flex w-full max-w-265 grow flex-col gap-7 px-4.5 pt-5 pb-7 md:px-10 md:pt-7 md:pb-12"
+        className="mx-auto flex w-full max-w-280 grow flex-col gap-6 px-5 pt-2 pb-5 md:px-8 md:pt-6 md:pb-14"
       >
         <Outlet />
       </main>

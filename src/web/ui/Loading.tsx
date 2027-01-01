@@ -7,7 +7,7 @@ export function Loading() {
     <p role="status" className="flex items-center gap-3 text-soft">
       <span
         aria-hidden="true"
-        className="size-4.5 flex-none rounded-full border-2 border-line border-t-main motion-safe:animate-spin"
+        className="size-4.5 flex-none rounded-full border-2 border-line border-t-ink motion-safe:animate-spin"
       />
       {t.loading}
     </p>

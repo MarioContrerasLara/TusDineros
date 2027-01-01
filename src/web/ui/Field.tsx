@@ -12,7 +12,7 @@ type Common = {
 type Ours = 'id' | 'className';
 
 const box =
-  'h-11.5 w-full min-w-0 rounded-lg border border-soft bg-background px-3 text-base text-ink aria-invalid:border-loss';
+  'h-12.5 w-full min-w-0 rounded-xl border border-edge bg-background px-3.5 text-base font-semibold text-ink aria-invalid:border-2 aria-invalid:border-loss';
 
 // Connects the box with its hint and error, so that a screen reader reads them together.
 function connect(id: string, { hint, error }: Common) {
@@ -24,7 +24,7 @@ function Field({ id, label, hint, error, children }: Common & { id: string; chil
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex min-w-0 flex-col justify-end gap-1.5">
-        <label htmlFor={id} className="text-[0.9375rem] font-medium">
+        <label htmlFor={id} className="text-sm text-soft">
           {label}
         </label>
         {children}
@@ -36,7 +36,7 @@ function Field({ id, label, hint, error, children }: Common & { id: string; chil
         </p>
       )}
       {error && (
-        <p id={`${id}-error`} className="order-last col-span-full font-medium text-loss">
+        <p id={`${id}-error`} className="order-last col-span-full text-sm text-loss">
           {error}
         </p>
       )}
@@ -76,8 +76,8 @@ export function SelectField({
   );
 }
 
-// Three short fields next to each other. Their hints and errors go below, over the full width,
-// because a column on a phone is too narrow for a sentence.
+// Two short fields next to each other. Their hints and errors go below, over the full width, because
+// half a phone is too narrow for a sentence.
 export function FieldRow({ children }: { children: ReactNode }) {
-  return <div className="grid grid-cols-3 gap-x-3.5 gap-y-1.5 *:contents">{children}</div>;
+  return <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 *:contents">{children}</div>;
 }

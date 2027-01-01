@@ -44,7 +44,7 @@ describe('Building blocks', () => {
   it.each(['local', 'dev', 'uat'])('can be opened from Settings in %s', async (environment) => {
     open('/settings', environment);
 
-    (await screen.findByRole('link', { name: 'Building blocks' })).click();
+    (await screen.findByRole('link', { name: /Building blocks/ })).click();
 
     expect(await title('Building blocks')).toBeDefined();
     expect(screen.getByRole('button', { name: 'Save' })).toBeDefined();
@@ -60,8 +60,8 @@ describe('Building blocks', () => {
   it('has no link in PROD', async () => {
     open('/settings', 'prod');
 
-    expect(await screen.findByText(/Server and database OK/)).toBeDefined();
-    expect(screen.queryByRole('link', { name: 'Building blocks' })).toBeNull();
+    expect(await screen.findByText('v1.2.3')).toBeDefined();
+    expect(screen.queryByRole('link', { name: /Building blocks/ })).toBeNull();
   });
 
   it('stays closed while the environment is unknown', async () => {
@@ -75,20 +75,24 @@ describe('the name of the environment', () => {
   it('is always visible outside PROD', async () => {
     open('/accounts', 'dev');
 
-    expect(await within(screen.getByRole('banner')).findByText('Environment DEV')).toBeDefined();
+    // Next to the menu on a computer, and next to the title on a phone.
+    for (const place of ['banner', 'main']) {
+      expect(await within(screen.getByRole(place)).findByText('DEV')).toBeDefined();
+    }
   });
 
   it('is not shown in PROD', async () => {
     open('/settings', 'prod');
 
-    expect(await screen.findByText(/Environment PROD/)).toBeDefined();
-    expect(within(screen.getByRole('banner')).queryByText(/environment/i)).toBeNull();
+    // Only in the list of Settings.
+    expect(await screen.findAllByText('PROD')).toHaveLength(1);
+    expect(within(screen.getByRole('banner')).queryByText(/prod|environment/i)).toBeNull();
   });
 
   it('is said to be unknown when the server does not answer', async () => {
     open('/');
 
-    expect(await screen.findByText('Unknown environment')).toBeDefined();
+    expect(await screen.findAllByText('Unknown environment')).toHaveLength(2);
     expect(await title('Overview')).toBeDefined();
   });
 });

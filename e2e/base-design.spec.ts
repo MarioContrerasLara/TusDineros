@@ -19,7 +19,7 @@ const phone = { width: 360, height: 740 };
 const computer = { width: 1280, height: 800 };
 const sizes = { phone, tablet: { width: 768, height: 1024 }, computer };
 
-const background = { light: 'rgb(255, 255, 255)', dark: 'rgb(16, 23, 29)' };
+const background = { light: 'rgb(255, 255, 255)', dark: 'rgb(0, 0, 0)' };
 const opposite = { light: 'dark', dark: 'light' } as const;
 
 // Nothing here may depend on the computer that runs the tests.
@@ -60,8 +60,9 @@ test.describe('every page', () => {
             await expect(page).toHaveTitle(`${name} · TusDineros`);
             await expect(page.locator('html')).toHaveAttribute('lang', language);
             expect(await colour(page)).toBe(background[appearance]);
-            await expect(page.getByRole('banner').getByText(environment)).toBeVisible();
-            await expect(page.getByRole('group').first()).toBeVisible();
+            // Next to the menu on a computer, and next to the title on a phone.
+            const place = viewport === phone ? 'main' : 'banner';
+            await expect(page.getByRole(place).getByText(environment).first()).toBeVisible();
 
             const sideways = await page.evaluate(() => {
               const { scrollWidth, clientWidth } = document.documentElement;
@@ -111,20 +112,19 @@ test.describe('language', () => {
     });
   }
 
-  test('changes the whole page at once, keeps what was typed, and survives a reload', async ({
-    page,
-  }) => {
-    await page.goto('/settings/building-blocks');
-    await page.getByLabel('Asset').fill('An invented asset');
+  test('changes the whole page at once, and survives a reload', async ({ page }) => {
+    await page.goto('/settings');
 
-    await page.getByRole('button', { name: 'Español' }).click();
+    await page.getByLabel('Language').selectOption('Español');
 
-    await expect(title(page, 'Componentes')).toBeVisible();
+    await expect(title(page, 'Ajustes')).toBeVisible();
     await expect(menu(page).getByRole('link', { name: 'Cartera' })).toBeVisible();
-    await expect(page.getByLabel('Activo')).toHaveValue('An invented asset');
-    await expect(page.getByText('1.234,50 €')).toBeVisible();
+    await expect(page.getByLabel('Idioma')).toHaveValue('es');
     await page.reload();
-    await expect(title(page, 'Componentes')).toBeVisible();
+    await expect(title(page, 'Ajustes')).toBeVisible();
+
+    await page.getByRole('link', { name: 'Componentes' }).click();
+    await expect(page.getByText('1.234,50 €')).toBeVisible();
   });
 });
 
@@ -133,19 +133,19 @@ test.describe('appearance', () => {
     page,
   }) => {
     await page.goto('/settings');
-    const choice = (name: string) => page.getByRole('button', { name, exact: true });
-    await expect(choice('Same as device')).toHaveAttribute('aria-pressed', 'true');
+    const choice = page.getByLabel('Appearance');
+    await expect(choice).toHaveValue('device');
     expect(await colour(page)).toBe(background.light);
     await page.emulateMedia({ colorScheme: 'dark' });
     expect(await colour(page)).toBe(background.dark);
 
-    await choice('Light').click();
+    await choice.selectOption('Light');
     expect(await colour(page)).toBe(background.light);
     await page.reload();
-    await expect(choice('Light')).toHaveAttribute('aria-pressed', 'true');
+    await expect(choice).toHaveValue('light');
     expect(await colour(page)).toBe(background.light);
 
-    await choice('Same as device').click();
+    await choice.selectOption('Same as device');
     expect(await colour(page)).toBe(background.dark);
   });
 
@@ -171,8 +171,8 @@ test('the app works, without remembering, when the browser blocks storage', asyn
   });
   await page.goto('/settings');
 
-  await page.getByRole('button', { name: 'Dark' }).click();
-  await page.getByRole('button', { name: 'Español' }).first().click();
+  await page.getByLabel('Appearance').selectOption('Dark');
+  await page.getByLabel('Language').selectOption('Español');
   await menu(page).getByRole('link', { name: 'Cuentas' }).click();
 
   await expect(title(page, 'Cuentas')).toBeVisible();
@@ -197,25 +197,31 @@ test.describe('with only the keyboard', () => {
       };
     });
 
+  // The last stop of each page: getting there means that no stop in between was skipped.
+  const pages = [
+    { path: '/settings', last: 'Building blocks' },
+    { path: '/settings/building-blocks', last: 'Add account' },
+  ];
   for (const [size, viewport] of Object.entries({ phone, computer })) {
-    test(`the focus is always visible on a ${size}`, async ({ page }) => {
-      await page.setViewportSize(viewport);
-      await page.goto('/settings/building-blocks');
-      await expect(page.getByRole('button', { name: 'Add account' })).toBeVisible();
+    for (const { path, last } of pages) {
+      test(`the focus is always visible in ${path} on a ${size}`, async ({ page }) => {
+        await page.setViewportSize(viewport);
+        await page.goto(path);
+        await expect(page.getByRole('main').getByText(last).last()).toBeVisible();
 
-      const names: string[] = [];
-      for (let stop = 0; stop < 40; stop += 1) {
-        await page.keyboard.press('Tab');
-        const now = await focused(page);
-        if (!now) break;
-        expect(now, `stop ${stop + 1}`).toMatchObject({ outlined: true, inFront: true });
-        names.push(now.name);
-      }
+        const names: string[] = [];
+        for (let stop = 0; stop < 40; stop += 1) {
+          await page.keyboard.press('Tab');
+          const now = await focused(page);
+          if (!now) break;
+          expect(now, `stop ${stop + 1}`).toMatchObject({ outlined: true, inFront: true });
+          names.push(now.name);
+        }
 
-      // From the first section in the menu to the last button of the page.
-      expect(names[0]).toBe('Overview');
-      expect(names.at(-1)).toBe('Add account');
-    });
+        expect(names[0]).toBe('Overview');
+        expect(names.at(-1)).toContain(last);
+      });
+    }
   }
 
   test('the menu opens a section, and the focus moves to its title', async ({ page }) => {
@@ -230,13 +236,17 @@ test.describe('with only the keyboard', () => {
     await expect(title(page, 'Holdings')).toBeFocused();
     const current = menu(page).locator('[aria-current="page"]');
     await expect(current).toHaveText('Holdings');
-
-    // The next stop is the language switch.
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Space');
-    await expect(title(page, 'Cartera')).toBeVisible();
   });
+});
+
+test('settings are changed with only the keyboard', async ({ page }) => {
+  await page.goto('/settings');
+  await page.getByLabel('Language').focus();
+
+  await page.keyboard.press('e');
+  await page.keyboard.press('s');
+
+  await expect(title(page, 'Ajustes')).toBeVisible();
 });
 
 test('going back and reloading stay in the right section', async ({ page }) => {

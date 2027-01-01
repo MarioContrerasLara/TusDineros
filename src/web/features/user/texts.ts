@@ -1,7 +1,7 @@
 import type { Texts } from '../../language/language';
 
 export const userTexts = {
-  signedInAs: { en: 'Signed in as', es: 'Sesión iniciada como' },
+  session: { en: 'Signed in as', es: 'Sesión' },
   logOut: { en: 'Log out', es: 'Cerrar sesión' },
   notSignedIn: { en: 'Not signed in', es: 'No has iniciado sesión' },
   signInAgain: {

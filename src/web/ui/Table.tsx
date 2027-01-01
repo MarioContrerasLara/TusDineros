@@ -16,7 +16,7 @@ type Props = {
   total?: ReactNode[];
 };
 
-const space = 'py-3.5 pl-2 align-top first:pl-0 md:pr-2';
+const space = 'py-4 pl-2 align-top first:pl-0 md:pl-4.5';
 
 export function Table({ label, columns, rows, total }: Props) {
   const side = (column: number) =>
@@ -26,11 +26,15 @@ export function Table({ label, columns, rows, total }: Props) {
     // A table that is too wide moves inside its own frame, never the whole page. The frame can have
     // the focus, so that the arrow keys move it.
     <div role="region" aria-label={label} tabIndex={0} className="w-full overflow-x-auto">
-      <table className="w-full text-[0.8125rem] md:text-base">
-        <thead className="border-b border-line text-soft md:text-sm">
+      <table className="w-full text-[0.8125rem] md:text-[0.9375rem]">
+        <thead className="border-b border-line text-[0.8125rem] text-soft">
           <tr>
             {columns.map((column, index) => (
-              <th key={column.title} scope="col" className={`${space} ${side(index)} font-medium`}>
+              <th
+                key={column.title}
+                scope="col"
+                className={`${space} py-2.5 ${side(index)} font-medium`}
+              >
                 {column.title}
               </th>
             ))}

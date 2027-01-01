@@ -7,7 +7,7 @@ export function OverviewPage() {
   const t = useTexts(overviewTexts);
   return (
     <Page title={t.title}>
-      <EmptyState icon="overview" title={t.empty} text={t.emptyText} />
+      <EmptyState title={t.empty} text={t.emptyText} />
     </Page>
   );
 }
