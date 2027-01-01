@@ -30,3 +30,4 @@ Each record explains one choice, the alternatives and the consequences. If a dec
 | 0024 | [Users have an ID of our own](0024-our-own-user-id.md) |
 | 0025 | [Build in parallel, merge in number order](0025-parallel-work-in-number-order.md) |
 | 0026 | [Spanish and English from the start, with our own small components](0026-two-languages-and-own-components.md) |
+| 0027 | [One encryption key per environment, kept by the deployer](0027-encryption-keys.md) |

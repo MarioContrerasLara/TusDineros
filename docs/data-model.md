@@ -13,8 +13,8 @@ Holdings, cost and gains are never stored as editable values. They are calculate
 | Table | Main fields | Notes |
 |---|---|---|
 | `users` | Our own ID, login (email), base currency | Base currency is EUR for now |
-| `institutions` | Name, kind | Shared list of brokers and banks |
-| `accounts` | Owner, institution, kind, **name**, **identifier** | Brokerage, cash, savings or deposit |
+| `institutions` | Owner, bank in the list or own **name** | The list of well-known banks is part of the code |
+| `accounts` | Owner, institution, type, **name**, **last four characters**, cash account | Investments, cash or savings |
 | `instruments` | ISIN or symbol, name, type, asset class, currency | Shared, or private to one user |
 | `events` | Owner, type, date, status, source, **note** | Planned, confirmed or cancelled |
 | `entries` | Owner, event, account, instrument *or* currency, quantity, role, unit price, exchange rate | Role: trade, fee, tax, income, transfer, opening or split |
