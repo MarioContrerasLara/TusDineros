@@ -83,6 +83,28 @@ describe('the list', () => {
     ]);
   });
 
+  it('calls accounts without a name by their type, in the language of the page', async () => {
+    localStorage.setItem('language', 'es');
+    institutions = [
+      bank('Broker A', [
+        account('1', { lastFour: '4822' }),
+        account('2', { type: 'investments', name: 'Fondos', lastFour: '1088', cashAccountId: '1' }),
+        account('3', { type: 'investments', cashAccountId: '1' }),
+        account('4', { type: 'savings', closedAt: '2026-11-03T10:00:00Z' }),
+      ]),
+    ];
+    open('/accounts');
+
+    await title('Cuentas');
+    await screen.findByText('Broker A');
+    for (const text of [
+      ...['Inversiones', 'Inversiones, termina en 1088', 'Efectivo', 'Termina en 4822'],
+      ...['Cerradas', 'Ahorro', 'Broker A, cerrada el 3 nov 2026'],
+    ]) {
+      expect(main().getByText(text)).toBeDefined();
+    }
+  });
+
   it('says when it could not be loaded, and tries again', async () => {
     institutions = 'failing';
     open('/accounts');

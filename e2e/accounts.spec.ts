@@ -33,9 +33,13 @@ async function open(page: Page, bank: string, account: RegExp) {
   await expect(button(page, 'Save')).toBeVisible();
 }
 
-async function remove(page: Page) {
+async function askToRemove(page: Page) {
   await button(page, 'Delete account').click();
   await page.getByRole('dialog').getByRole('button', { name: 'Delete account' }).click();
+}
+
+async function remove(page: Page) {
+  await askToRemove(page);
   await expect(title(page, 'Accounts')).toBeVisible();
 }
 
@@ -56,6 +60,10 @@ test('a broker with its cash, from adding it to deleting it', async ({ page }) =
   await button(page, 'Close account').click();
   await expect(page.getByRole('alert')).toHaveText(
     'These accounts pay from it: Investments. Close them first.',
+  );
+  await askToRemove(page);
+  await expect(page.getByRole('alert')).toHaveText(
+    'These accounts pay from it: Investments. Delete them first.',
   );
 
   for (const account of [/^Investments/, /^Everyday/]) {
@@ -155,6 +163,11 @@ for (const appearance of ['light', 'dark'] as const) {
     await check('the form with an error');
     await page.getByRole('link', { name: 'Close' }).click();
     await expect(page.getByRole('navigation')).toBeVisible();
+
+    await page.getByRole('link', { name: 'Add', exact: true }).click();
+    await expect(title(page, 'Add account')).toBeVisible();
+    await page.goBack();
+    await expect(title(page, 'Accounts')).toBeVisible();
 
     await add(page, bank, 'Savings');
     await open(page, bank, /^Savings/);
