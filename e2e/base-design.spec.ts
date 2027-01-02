@@ -10,6 +10,7 @@ const pages = [
   { path: '/holdings', en: 'Holdings', es: 'Cartera' },
   { path: '/transactions', en: 'Transactions', es: 'Movimientos' },
   { path: '/accounts', en: 'Accounts', es: 'Cuentas' },
+  { path: '/accounts/new', en: 'Add account', es: 'Añadir cuenta' },
   { path: '/settings', en: 'Settings', es: 'Ajustes' },
   { path: '/settings/building-blocks', en: 'Building blocks', es: 'Componentes' },
   { path: '/does-not-exist', en: 'Page not found', es: 'Página no encontrada' },

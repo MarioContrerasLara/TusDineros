@@ -29,6 +29,9 @@ on:
         required: false
       ACCESS_CLIENT_SECRET:
         required: false
+      # Needed from v0.8.0 on.
+      DATA_KEY:
+        required: false
 
 permissions:
   contents: read
@@ -187,7 +190,8 @@ jobs:
             team=$(tools/scripts/access-team.sh "$DOMAIN")
             write "$team"
           fi
-          { echo "database=$id"; echo "login=$login"; echo "team=$team"; } >> "$GITHUB_OUTPUT"
+          key=$(jq '.secrets.required // [] | index("DATA_KEY") != null' run/wrangler.json)
+          { echo "database=$id"; echo "login=$login"; echo "team=$team"; echo "key=$key"; } >> "$GITHUB_OUTPUT"
       - name: Empty the database to start again
         if: inputs.start-again && (needs.resolve.outputs.name == 'dev' || needs.resolve.outputs.name == 'uat')
         env:
@@ -198,6 +202,15 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
         run: node tools/scripts/dev-database.mjs prepare --config run/wrangler.json --remote
+      # Versions that encrypt what users type. After emptying, because an empty database takes any key.
+      - name: Check the encryption key
+        if: steps.config.outputs.key == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
+          DATA_KEY: ${{ secrets.DATA_KEY }}
+        run: |
+          node tools/scripts/data-key.mjs check --config run/wrangler.json --remote
+          (umask 077 && jq -n '{DATA_KEY: env.DATA_KEY}' > run/secrets.json)
       - name: Note the restore point
         if: needs.resolve.outputs.name == 'prod'
         env:
@@ -216,17 +229,27 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
         run: node tools/scripts/dev-database.mjs record --config run/wrangler.json --remote
+      - name: Remember the encryption key
+        if: steps.config.outputs.key == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
+          DATA_KEY: ${{ secrets.DATA_KEY }}
+        run: node tools/scripts/data-key.mjs remember --config run/wrangler.json --remote
       - name: Fill DEV and UAT with test data
         if: needs.resolve.outputs.name == 'dev' || needs.resolve.outputs.name == 'uat'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
+          DATA_KEY: ${{ secrets.DATA_KEY }}
         run: |
           node tools/scripts/test-data.mjs load --config run/wrangler.json \
             --settings deploy/config.json --file bundle/test-data.sql --remote
       - name: Publish
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_TOKEN }}
-        run: '"$WRANGLER" deploy --config run/wrangler.json'
+        # The file exists only for a version that needs the key.
+        run: |
+          [[ ! -f run/secrets.json ]] || with_key=(--secrets-file run/secrets.json)
+          "$WRANGLER" deploy --config run/wrangler.json "${with_key[@]}"
       # Only the first time: the team can be read once the address exists. Until then the app
       # refuses everyone.
       - name: Finish a new address

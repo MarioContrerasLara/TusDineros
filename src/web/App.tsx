@@ -4,7 +4,10 @@ import { CrashPage } from './app/CrashPage';
 import { Layout } from './app/Layout';
 import type { MenuItem } from './app/Menu';
 import { NotFoundPage } from './app/NotFoundPage';
+import { AccountPage } from './features/accounts/AccountPage';
 import { AccountsPage } from './features/accounts/AccountsPage';
+import { AccountsProvider } from './features/accounts/AccountsProvider';
+import { AddAccountPage } from './features/accounts/AddAccountPage';
 import { accountsTexts } from './features/accounts/texts';
 import { BuildingBlocksPage } from './features/building-blocks/BuildingBlocksPage';
 import { HealthProvider } from './features/health/HealthProvider';
@@ -42,6 +45,8 @@ const sections: (PageAt & MenuItem)[] = [
 
 // Pages that are opened from another page. A new one is one line here.
 const pages: PageAt[] = [
+  { path: '/accounts/new', page: AddAccountPage },
+  { path: '/accounts/:id', page: AccountPage },
   { path: '/settings/building-blocks', page: BuildingBlocksPage },
   // Any other address.
   { path: '*', page: NotFoundPage },
@@ -52,7 +57,9 @@ export const routes: RouteObject[] = [
     element: (
       <LanguageProvider>
         <HealthProvider>
-          <Layout sections={sections} />
+          <AccountsProvider>
+            <Layout sections={sections} />
+          </AccountsProvider>
         </HealthProvider>
       </LanguageProvider>
     ),

@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   formatAmount,
   formatDate,
   formatGain,
+  formatMoment,
   formatPercentage,
   formatPercentageGain,
 } from './format';
@@ -44,4 +45,18 @@ describe('figures and dates', () => {
       expect(() => formatAmount(value, 'en')).toThrow('Not an exact decimal');
     },
   );
+});
+
+describe('a moment', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each([
+    ['Europe/Madrid', '4 Nov 2026', '4 nov 2026'],
+    ['America/New_York', '3 Nov 2026', '3 nov 2026'],
+  ])('is the day that it was for somebody in %s', (zone, english, spanish) => {
+    vi.stubEnv('TZ', zone);
+
+    expect(formatMoment('2026-11-03T23:30:00Z', 'en')).toBe(english);
+    expect(formatMoment('2026-11-03T23:30:00Z', 'es')).toBe(spanish);
+  });
 });

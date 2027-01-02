@@ -221,6 +221,9 @@ test('creates what a deployment needs, without showing any secret', async () => 
     );
     expect(environmentSecret(environment, 'ACCESS_CLIENT_ID')).toBe(`${service}.access`);
     expect(environmentSecret(environment, 'ACCESS_CLIENT_SECRET')).toBe(`secret-of-${service}`);
+    const key = environmentSecret(environment, 'DATA_KEY');
+    expect(readFileSync(privateFile(), 'utf8')).toContain(`DATA_KEY_${environment}=${key}\n`);
+    expect(output).not.toContain(key);
   }
   const [onAccount, onZone] = cloudflare.policies['example-app-deploy']!;
   expect(onAccount!.permission_groups.map((group) => group.id)).toEqual([
@@ -243,12 +246,15 @@ test('creates what a deployment needs, without showing any secret', async () => 
 test('changes nothing when run again', async () => {
   await setup();
   const before = secrets().map(secret);
+  const keys = () => ['DEV', 'UAT', 'PROD'].map((name) => environmentSecret(name, 'DATA_KEY'));
+  const keysBefore = keys();
   cloudflare.requests = [];
 
   const { code, output } = await setup();
 
   expect(code, output).toBe(0);
   expect(secrets().map(secret)).toEqual(before);
+  expect(keys()).toEqual(keysBefore);
   expect(cloudflare.requests.filter((request) => !request.startsWith('GET'))).toEqual([]);
 }, 30_000);
 

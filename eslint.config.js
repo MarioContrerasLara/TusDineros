@@ -5,7 +5,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  globalIgnores(['dist', '.wrangler', 'coverage', '.claude/worktrees']),
+  globalIgnores(['dist', '.wrangler', 'coverage', 'test-results', '.claude/worktrees']),
   js.configs.recommended,
   tseslint.configs.recommended,
   {

@@ -13,6 +13,12 @@ export const buildingBlocksTexts = {
 
   buttons: { en: 'Buttons', es: 'Botones' },
   notAvailable: { en: 'Not available', es: 'No disponible' },
+  deleteExample: { en: 'Delete', es: 'Borrar' },
+  confirmTitle: { en: 'Delete the example?', es: '¿Borrar el ejemplo?' },
+  confirmText: {
+    en: 'This only shows the question. Nothing is deleted.',
+    es: 'Solo enseña la pregunta. No se borra nada.',
+  },
 
   choice: { en: 'Choice', es: 'Selector' },
   month: { en: 'Month', es: 'Mes' },

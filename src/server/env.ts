@@ -8,4 +8,6 @@ export type Env = {
   // What is needed to check a login: the Zero Trust team, and this environment's Access application.
   ACCESS_TEAM_DOMAIN: string;
   ACCESS_AUD: string;
+  // Encrypts what the user types: see encryption.ts. A local copy has none and uses a public one.
+  DATA_KEY?: string;
 };

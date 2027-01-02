@@ -22,6 +22,7 @@ Invented data that covers the difficult cases. It fills DEV, UAT, the temporary 
 
 - Give each case a name that no other case has. Use it for the ID, `idOf(seed, name)`, and for the random numbers, `randomFor(seed, name)`. If one case needs several records, give each its own name, such as `main/account-1`.
 - Never use `Math.random` or the current date. The data would be different every time.
+- Write a text that the app encrypts as `{ encrypt: 'text' }`, in a row that has an `id`. `scripts/test-data.mjs` encrypts it with the key of the environment. `cases/accounts.ts` is an example.
 - All addresses end in `example.com`, and nothing comes from a real person.
 - Changing a case does not change records that already exist. DEV and UAT then need **Start again**.
 

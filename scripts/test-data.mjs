@@ -1,6 +1,7 @@
 // Loads the generated test data, or empties the database to start again. Never for PROD: this script
 // refuses by itself, whatever the workflow that calls it does.
-//   load:  adds the records that are missing, gives `main` the address that signs in, and reports it
+//   load:  adds the records that are missing, gives `main` the address that signs in, and reports it.
+//          It also encrypts what the generator marked, with the key in DATA_KEY
 //   empty: deletes everything; the migrations and "load" then create it again
 //
 //   node test-data.mjs load --config wrangler.json --file test-data.sql --settings config.json \
@@ -8,6 +9,7 @@
 //   node test-data.mjs empty --config wrangler.json --remote|--local [--persist-to DIR]
 //
 // --settings is the deployer's config.json. A local copy needs none, because its users are pretend.
+import { Buffer } from 'node:buffer';
 import {
   appendFileSync,
   existsSync,
@@ -20,7 +22,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
 import { parseArgs } from 'node:util';
+import { encrypt } from '../src/server/encryption.ts';
 import { name, openDatabase, options, quote, stop } from './database.mjs';
+import { keyFor } from './encryption-key.mjs';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -105,7 +109,34 @@ function giveAddressTo(main, address) {
   }
 }
 
-const { main, cases, tables } = describe(readFileSync(values.file, 'utf8'));
+// The generator has no key, so it marks what must be encrypted: see test-data/sql.ts.
+async function encryptMarked(text) {
+  const mark = /'encrypt:([a-z_]+\.[a-z_]+:[0-9a-f-]{36}):([A-Za-z0-9+/=]*)'/g;
+  const marks = [...text.matchAll(mark)];
+  if (!marks.length) return text;
+  const key = await keyFor(environment);
+  const encrypted = await Promise.all(
+    marks.map(([, place, content]) =>
+      encrypt(key, place, Buffer.from(content, 'base64').toString('utf8')),
+    ),
+  );
+  return text.replace(mark, () => quote(encrypted.shift()));
+}
+
+function runText(text) {
+  const folder = mkdtempSync(join(tmpdir(), 'test-data-'));
+  const file = join(folder, 'test-data.sql');
+  try {
+    writeFileSync(file, text, { mode: 0o600 });
+    runFile(file);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+const generated = readFileSync(values.file, 'utf8');
+const { main, cases, tables } = describe(generated);
+const ready = await encryptMarked(generated);
 const address = signInAddress();
 const count = () =>
   sql(
@@ -113,7 +144,7 @@ const count = () =>
   )[0];
 
 const before = count();
-runFile(values.file);
+runText(ready);
 if (!sql(`SELECT 1 FROM users WHERE id = ${quote(main)}`).length) {
   stop('the user "main" was not created, because another record has its address');
 }

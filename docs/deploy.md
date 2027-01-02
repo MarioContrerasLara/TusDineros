@@ -62,7 +62,7 @@ In the same token, add your domain under zone permissions, with **Read** on Zone
 TusDineros/scripts/bootstrap-cloudflare.sh TusDineros-deploy
 ```
 
-It asks for the token (hidden) and your account ID. It then creates the state bucket, four API tokens and three test tokens, and saves what the workflows need as secrets of your private repository and of its `DEV`, `UAT` and `PROD` environments. No secret is shown. At the end it offers to revoke the bootstrap token: accept.
+It asks for the token (hidden) and your account ID. It then creates the state bucket, four API tokens, three test tokens and three [encryption keys](#encryption-keys), and saves what the workflows need as secrets of your private repository and of its `DEV`, `UAT` and `PROD` environments. No secret is shown. At the end it offers to revoke the bootstrap token: accept.
 
 Running it again only creates what is missing. If it no longer has the secret of a test token, it renews it, and the old secret stops working.
 
@@ -70,7 +70,7 @@ GitHub describes environments in private repositories as a paid feature, althoug
 
 ## 5. Keep your copy
 
-Move the contents of `~/.config/<name>/keep-in-password-manager.txt` to your password manager, and keep an offline copy of the state passphrase. Without the passphrase the state cannot be read.
+Move the contents of `~/.config/<name>/keep-in-password-manager.txt` to your password manager, and keep an offline copy of the state passphrase and of `DATA_KEY_PROD`. Without the passphrase the state cannot be read, and without the key neither can the names and numbers that people typed in the app.
 
 ## 6. Plan and apply
 
@@ -101,6 +101,20 @@ The main test user is the first address of `invited_emails` for that environment
 
 To return to exactly the original data, tick **Start again** when you deploy to DEV or UAT. **Everything in that database is deleted first**, also what you typed. PROD refuses it.
 
+### Encryption keys
+
+From `v0.8.0` on, the app encrypts the names and account numbers that people type. DEV, UAT and PROD each have their own key, `DATA_KEY`, as a secret of the GitHub environment. Each deployment hands it to the app.
+
+- **Keep your copy.** GitHub and Cloudflare never show a secret again. If every copy is lost, those names and numbers cannot be read any more. Amounts and dates can.
+- **Never replace a key** of a database that is in use. A deployment with another key stops before it changes anything. Put the old one back: in your private repository, Settings → Environments → the environment → `DATA_KEY`.
+- To create the keys that are missing, run this. It leaves the existing ones as they are:
+
+  ```bash
+  TusDineros/scripts/create-data-keys.sh TusDineros-deploy
+  ```
+
+If the key of DEV or UAT is lost, create a new one and deploy with **Start again**. That deletes everything in that database.
+
 ## Returning to the previous version
 
 Deploy the previous version to `PROD`, in the same way. It has already passed on UAT.
@@ -130,6 +144,12 @@ If you already logged in with the new address, the app made an empty record for 
 ## Upgrading
 
 Change the version after `@` in the three workflow files. If infrastructure changed, run **Plan**, read it and **Apply**. Then **Deploy**. Read the release notes first.
+
+Coming from a version before `v0.8.0`: run `scripts/create-data-keys.sh` once, as described in [encryption keys](#encryption-keys), and add this line at the end of `.github/workflows/deploy.yml`, under `secrets:` and aligned with the others:
+
+```yaml
+DATA_KEY: ${{ secrets.DATA_KEY }}
+```
 
 Coming from a version before `v0.7.0`: copy `deploy-template/.github/workflows/deploy.yml` into your private repository, replacing `OWNER/TusDineros` and `VERSION` as in step 1. This adds the **Start again** option. At the next deployment to DEV and to UAT, your user there becomes the main test user, as described in [test data](#test-data).
 

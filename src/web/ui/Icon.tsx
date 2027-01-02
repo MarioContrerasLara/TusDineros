@@ -6,6 +6,8 @@ const icons = {
   accounts: 'M4 10l8-5.5 8 5.5zM6.5 10v7M12 10v7M17.5 10v7M4 20h16',
   settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5',
   next: 'M9.5 6l6 6-6 6',
+  add: 'M12 5v14M5 12h14',
+  close: 'M6 6l12 12M18 6L6 18',
   choose: 'M6 9.5l6 6 6-6',
   in: 'M12 5v13M6.5 12.5 12 18l5.5-5.5',
   out: 'M12 19V6M6.5 11.5 12 6l5.5 5.5',

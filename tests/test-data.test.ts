@@ -13,6 +13,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { longestName } from '../src/domain/accounts.ts';
+import { nameOfListed } from '../src/domain/institutions.ts';
 import type { Feature } from '../test-data/case.ts';
 import { features } from '../test-data/cases/index.ts';
 import { users } from '../test-data/cases/users.ts';
@@ -143,6 +145,46 @@ describe('the generated data', () => {
     expect(all()).toEqual(before);
   });
 
+  test('marks what must be encrypted, and contains none of it readable', () => {
+    const file = testData(1);
+    const marks = [...file.matchAll(/'encrypt:([a-z_.]+):([0-9a-f-]{36}):([A-Za-z0-9+/=]*)'/g)];
+    const texts = marks.map(([, , , text]) => Buffer.from(text!, 'base64').toString());
+
+    expect(new Set(marks.map(([, column]) => column))).toEqual(
+      new Set(['institutions.name', 'accounts.name', 'accounts.last_four']),
+    );
+    expect(Math.max(...texts.map((text) => text.length))).toBe(longestName);
+    for (const text of ['Village bank', 'Holidays', '4821']) {
+      expect(texts).toContain(text);
+      expect(file).not.toContain(`'${text}'`);
+    }
+  });
+
+  test.each(seeds)('gives accounts that follow the rules of the app with seed %i', (seed) => {
+    const database = filledDatabase(seed);
+    const rows = (sql: string) => database.prepare(sql).all();
+
+    // An investment account pays from cash, and both are open.
+    expect(
+      rows(`SELECT 1 FROM accounts a JOIN accounts cash ON cash.id = a.cash_account_id
+        WHERE cash.type <> 'cash' OR (a.closed_at IS NULL AND cash.closed_at IS NOT NULL)`),
+    ).toEqual([]);
+    expect(
+      rows(`SELECT 1 FROM accounts WHERE type NOT IN ('investments', 'cash', 'savings')`),
+    ).toEqual([]);
+    // Nobody has the same listed bank twice, and a random user has one to three.
+    const banks = rows(`SELECT login, count(*) AS banks, count(DISTINCT i.listed) AS different
+      FROM institutions i JOIN users ON users.id = i.user_id
+      WHERE i.listed IS NOT NULL GROUP BY login`);
+    for (const { banks: n, different } of banks) expect(different).toBe(n);
+    const random = banks.filter(({ login }) => String(login).startsWith('random-'));
+    expect(random).toHaveLength(5);
+    for (const { banks: n } of random) expect([1, 2, 3]).toContain(n);
+    for (const { listed } of rows('SELECT listed FROM institutions WHERE listed IS NOT NULL')) {
+      expect(nameOfListed(String(listed))).toBeDefined();
+    }
+  });
+
   test('is a file that D1 accepts', () => {
     for (const statement of testData(1).split(/;\n/)) {
       expect(Buffer.byteLength(statement)).toBeLessThan(100_000);
@@ -199,6 +241,28 @@ describe('the deployment', () => {
       'test-data.mjs load',
       '"$WRANGLER" deploy',
     ]);
+  });
+
+  test('checks the key after emptying, and before anything else changes', () => {
+    const order = stepsOf('deploy')
+      .map((step) => /(data-key|dev-database|test-data)\.mjs \w+|migrations apply/.exec(step)?.[0])
+      .filter(Boolean);
+
+    expect(order).toEqual([
+      'test-data.mjs empty',
+      'dev-database.mjs prepare',
+      'data-key.mjs check',
+      'migrations apply',
+      'dev-database.mjs record',
+      'data-key.mjs remember',
+      'test-data.mjs load',
+    ]);
+  });
+
+  test('gives the key only to the job that publishes', () => {
+    const withKey = jobs.filter((job) => job.includes('secrets.DATA_KEY'));
+
+    expect(withKey.map((job) => job.split(':')[0])).toEqual(['deploy']);
   });
 
   test('never runs the generator where the Cloudflare token is', () => {

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Outlet, ScrollRestoration, useLocation } from 'react-router';
+import { AddButton } from '../features/accounts/AddButton';
 import { EnvironmentName } from './EnvironmentName';
 import { Menu, type MenuItem } from './Menu';
 import { appName } from './texts';
@@ -19,13 +20,15 @@ export function Layout({ sections }: { sections: readonly MenuItem[] }) {
   }, [pathname]);
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="sticky bottom-0 z-10 order-last border-t border-line bg-background px-1 pt-1 pb-3 md:static md:order-none md:mx-auto md:flex md:min-h-17 md:w-full md:max-w-280 md:items-center md:gap-5 md:border-0 md:px-8 md:py-0">
+    <div className="group flex min-h-dvh flex-col">
+      <header className="max-md:group-has-data-form:hidden sticky bottom-0 z-10 order-last border-t border-line bg-background px-1 pt-1 pb-3 md:static md:order-none md:mx-auto md:flex md:min-h-17 md:w-full md:max-w-280 md:items-center md:gap-5 md:border-0 md:px-8 md:py-0">
         <p className="hidden flex-none items-baseline gap-2.5 md:flex">
           <span className="text-[1.0625rem] font-bold tracking-tight">{appName}</span>
           <EnvironmentName />
         </p>
-        <Menu items={sections} />
+        <Menu items={sections}>
+          <AddButton />
+        </Menu>
       </header>
       <main
         ref={main}

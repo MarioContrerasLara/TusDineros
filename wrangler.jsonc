@@ -29,4 +29,9 @@
     "ACCESS_TEAM_DOMAIN": "",
     "ACCESS_AUD": "",
   },
+  // A deployment gets its own key. A local copy uses the public one in src/server/encryption.ts.
+  // So the warning that it is missing does not matter on your own computer.
+  "secrets": {
+    "required": ["DATA_KEY"],
+  },
 }

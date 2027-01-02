@@ -73,6 +73,7 @@ only(
     'assets',
     'd1_databases',
     'vars',
+    'secrets',
   ],
   '',
 );
@@ -88,6 +89,10 @@ if (checksLogins && environment !== 'local' && !audience) {
 if (team && !/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(team)) {
   stop('--team is not the address of a Zero Trust team');
 }
+only(app.secrets, ['required'], 'secrets.');
+// The key that encrypts what users type: see decision 0027. Wrangler refuses to publish without it.
+const secrets = app.secrets?.required ?? [];
+for (const secret of secrets) only({ [secret]: '' }, ['DATA_KEY'], 'secrets.');
 const databases = app.d1_databases ?? [];
 if (databases.length > 1 || databases.some((database) => database.binding !== 'DB')) {
   stop('this version needs another database. Upgrade the version in your private repository.');
@@ -134,6 +139,8 @@ const result = {
     APP_COMMIT: values.commit,
     ...(checksLogins ? { ACCESS_TEAM_DOMAIN: team, ACCESS_AUD: audience } : {}),
   },
+  // A local copy has a public key in its code.
+  ...(environment === 'local' || !secrets.length ? {} : { secrets: { required: secrets } }),
 };
 
 mkdirSync(here, { recursive: true });
