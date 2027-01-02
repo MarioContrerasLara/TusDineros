@@ -5,6 +5,7 @@ Rules for every Claude session and helper in this repository. The reasons are in
 ## Always
 
 - **Spec first.** No code for a feature until its spec in `docs/features` is approved, which means merged into `main`.
+- **Every spec says how to test it.** Step by step: what to do, what appears and who checks it, as in the [template](docs/features/_template.md). Before handing over, do the steps and correct the spec.
 - **Never push to `main`.** Use a branch and a pull request. Only the owner merges.
 - **Titles create versions.** A pull request title starts with `feature:`, `fix:`, `chore:` or `docs:`. Use the word "feature" only for a finished feature, because it creates the next middle version.
 - **This repository is public.** No names, email addresses, domains, account IDs or settings of a real deployment, in files, commits or pull requests. Write "the owner" and `example.com`.
