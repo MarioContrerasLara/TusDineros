@@ -59,7 +59,7 @@ Research produces documents, not app functions, so it has no version of its own.
 |---|---|---|
 | [0.6 Base design and navigation](0.6-base-design.md) | 0.5 | Released |
 | [0.7 Test data generator](0.7-test-data-generator.md) | 0.4 | Released |
-| [0.8 Institutions and accounts](0.8-institutions-accounts.md) | 0.6, 0.7 | Draft |
+| [0.8 Institutions and accounts](0.8-institutions-accounts.md) | 0.6, 0.7 | Approved |
 | [0.9 Cash deposits, withdrawals and transfers](0.9-cash-movements.md) | 0.8 | Draft |
 | [0.10 Backups and restore drill](0.10-backups-restore.md) | 0.4 | Draft |
 | [0.11 Record a purchase and see holdings](0.11-record-purchase.md) | 0.9 | Draft |

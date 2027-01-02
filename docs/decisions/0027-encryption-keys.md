@@ -1,6 +1,6 @@
 # 0027. One encryption key per environment, kept by the deployer
 
-Status: proposed, 2027-01-01. Accepted when the spec of 0.8 is merged.
+Status: accepted, 2027-01-01
 
 ## Context
 

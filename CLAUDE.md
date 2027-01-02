@@ -24,6 +24,8 @@ Rules for every Claude session and helper in this repository. The reasons are in
 | Browser tests of a feature | `e2e/NAME.spec.ts` |
 | Financial rules and calculations | `src/domain/`, without Cloudflare, server or interface code |
 | Database changes | the next number in `migrations/` |
+| Names, notes and numbers that a user types | Encrypted with `src/server/encryption.ts` before they are saved. In test data: `{ encrypt: 'text' }` |
+| Changes sent by a screen | Only accepted from the app's own pages, which `src/server/index.ts` already checks for every address |
 | Test data of a feature | `test-data/cases/NAME.ts`, added to the list in `test-data/cases/index.ts`. See [how](test-data/README.md) |
 
 ## Building in parallel

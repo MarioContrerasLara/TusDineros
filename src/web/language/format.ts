@@ -48,6 +48,16 @@ export function formatDate(day: string, language: Language) {
   return format.format(new Date(day));
 }
 
+// A moment, such as '2026-11-03T23:30:00Z', as the day that it was for the user.
+export function formatMoment(moment: string, language: Language) {
+  const format = new Intl.DateTimeFormat(locales[language], {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+  return format.format(new Date(moment));
+}
+
 // The same functions, for the current language: `const format = useFormat()`.
 export function useFormat() {
   const { language } = useLanguage();
@@ -57,5 +67,6 @@ export function useFormat() {
     percentage: (value: string) => formatPercentage(value, language),
     percentageGain: (value: string) => formatPercentageGain(value, language),
     date: (day: string) => formatDate(day, language),
+    moment: (moment: string) => formatMoment(moment, language),
   };
 }
