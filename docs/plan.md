@@ -151,11 +151,13 @@ A feature is one thing the owner can see and test. It includes everything it nee
 | Define | Both | Draft spec, discussed |
 | Approve | Owner | No code before this |
 | Build | Claude | Pull request with green checks |
-| Try in DEV | Owner | Test steps pass |
-| Retest in UAT | Owner | Same steps pass on existing data |
+| Try in DEV | Owner | The steps marked for the owner pass |
+| Retest in UAT | Owner | The short check after the release passes on existing data |
 | Release | Owner | PROD approved, issue closed |
 
-**Spec template** (`docs/features/0.11-record-purchase.md`): goal; included; not included; rules with worked examples; data changes; acceptance criteria; automated tests; test steps for the owner; open questions.
+**Spec template** (`docs/features/0.11-record-purchase.md`): goal; included; not included; rules with worked examples; data changes; acceptance criteria; automated tests; how to test it; open questions.
+
+**How to test it** lists every action of the feature, what should appear and who checks it: the automatic tests on DEV or on the pull request, the deployment, Claude or the owner. It is part of what the owner approves, and is corrected while building until every step matches the app. See the [template](features/_template.md).
 
 **Tracking:** the spec file holds the content. The GitHub issue only holds status and a link. Each phase is a milestone.
 

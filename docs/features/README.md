@@ -9,7 +9,7 @@ A feature is one thing that can be seen and tested. Each has one spec, one GitHu
 - **Draft:** complete enough to discuss. Open questions must be answered before approval.
 - **Outline:** the main idea only. It will be expanded when its phase approaches.
 
-Every spec is reviewed again before it is built, because earlier features will teach us something. That review also adds its **automated tests** section, if it has none. To start a new one, copy the [template](_template.md).
+Every spec is reviewed again before it is built, because earlier features will teach us something. That review also adds its **automated tests** section, if it has none, and writes **how to test it**, step by step. To start a new one, copy the [template](_template.md).
 
 ## Build order
 
